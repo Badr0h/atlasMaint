@@ -20,7 +20,7 @@ docker compose up -d --build
 
 | Service | URL |
 |---------|-----|
-| Application | http://localhost:3000 |
+| Application | http://localhost:3000 |>\2asopiou
 | API | http://localhost:8082 |
 | Swagger | http://localhost:8082/swagger-ui.html |
 | Postgres | localhost:5434 |
