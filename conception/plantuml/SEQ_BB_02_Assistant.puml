@@ -1,0 +1,103 @@
+@startuml SEQ_BB_02_Assistant
+' Shared StarUML-like style for AtlasMaint
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #A80036
+skinparam BorderColor #A80036
+skinparam BackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFFCE0
+skinparam NoteBorderColor #A80036
+skinparam actorStyle stick
+skinparam packageStyle rectangle
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1.2
+skinparam maxMessageSize 220
+skinparam wrapWidth 200
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam usecase {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam class {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+  HeaderBackgroundColor #F5F0C8
+  AttributeFontColor #000000
+  AttributeFontSize 11
+}
+skinparam entity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam interface {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam component {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam participant {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activityDiamond {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam partition {
+  BackgroundColor #F8F8F8
+  BorderColor #A80036
+}
+skinparam state {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+
+title SEQ-BB-02 - Interroger l'assistant IA (boîte blanche)
+
+actor Technicien
+participant "Rag\nController" as C
+participant "RagChat\nService" as S
+participant "PgVector\nStore" as V
+participant "Ollama\nChatClient" as L
+database "PostgreSQL" as DB
+
+Technicien -> C : POST /rag/chat {question, workOrderId}
+activate C
+C -> S : ask(question, context)
+activate S
+S -> DB : load Equipment + RedundancyGroup de l'OT
+DB --> S : contexte
+S -> V : similaritySearch(question, filter=equipmentModel, topK)
+activate V
+V -> DB : SELECT ... ORDER BY embedding <=> query
+DB --> V : chunks + scores
+V --> S : passages
+deactivate V
+
+alt score max < seuil
+  S --> C : refus motivé
+  C --> Technicien : Information introuvable
+else passages retenus
+  S -> L : chat(system+context+question)
+  activate L
+  L --> S : réponse générée
+  deactivate L
+  S -> DB : save ChatMessage + sources
+  S --> C : answer + citations
+  C --> Technicien : Réponse sourcée
+end
+deactivate S
+deactivate C
+@enduml

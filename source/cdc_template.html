@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Cahier des charges - AtlasMaint</title>
+<style>
+  @page {
+    size: A4;
+    margin: 20mm 17mm 18mm 17mm;
+    @top-left { content: "Cahier des charges - AtlasMaint"; font-family: Calibri, Arial, sans-serif; font-size: 8.5pt; color: #6b7a90; }
+    @top-right { content: "Page " counter(page); font-family: Calibri, Arial, sans-serif; font-size: 8.5pt; color: #6b7a90; }
+    @bottom-center { content: "EMSI - Année universitaire 2026 - 2027"; font-family: Calibri, Arial, sans-serif; font-size: 8.5pt; color: #6b7a90; }
+  }
+  @page :first {
+    @top-left { content: none; }
+    @top-right { content: none; }
+  }
+  * { box-sizing: border-box; }
+  body { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #222; line-height: 1.38; margin: 0; }
+  h1 { font-size: 15pt; color: #1F3864; border-bottom: 2px solid #1F3864; padding-bottom: 3px; margin: 18px 0 8px; break-after: avoid; }
+  h2 { font-size: 12pt; color: #2E75B6; margin: 12px 0 5px; break-after: avoid; }
+  h3 { font-size: 10.5pt; color: #1F3864; margin: 10px 0 4px; break-after: avoid; }
+  p { margin: 4px 0 7px; text-align: justify; }
+  ul { margin: 3px 0 8px; padding-left: 20px; }
+  li { margin: 2px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.5pt; }
+  thead { display: table-header-group; }
+  th { background: #1F3864; color: #fff; text-align: left; padding: 4px 6px; font-weight: 600; }
+  td { border: 1px solid #C3CCDA; padding: 4px 6px; vertical-align: top; }
+  tr { break-inside: avoid; }
+  tbody tr:nth-child(even) td { background: #F4F7FB; }
+  td.c, th.c { text-align: center; }
+  td.prio { text-align: center; width: 42px; font-weight: 700; }
+  td.id { width: 46px; font-weight: 700; white-space: nowrap; }
+  tr.touch td { background: #FFF4E5 !important; }
+  .star { color: #C55A11; font-weight: 700; }
+  .break { break-before: page; }
+  .keep { break-inside: avoid; }
+  .small { font-size: 8.5pt; color: #4a5568; }
+  .callout { border-left: 4px solid #C55A11; background: #FFF8EF; padding: 7px 10px; margin: 8px 0 10px; break-inside: avoid; }
+  .callout.blue { border-left-color: #2E75B6; background: #EEF4FB; }
+  .problem { border-left: 4px solid #1F3864; background: #EEF2F8; padding: 7px 10px; margin: 8px 0; }
+
+  /* Couverture */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; text-align: center; break-after: page; }
+  .cover .kicker { letter-spacing: 6px; font-size: 13pt; color: #2E75B6; font-weight: 700; }
+  .cover .title { font-size: 40pt; color: #1F3864; font-weight: 700; margin: 10px 0 6px; }
+  .cover .subtitle { font-size: 13.5pt; color: #333; margin: 0 auto 26px; max-width: 150mm; line-height: 1.35; }
+  .cover table { width: 150mm; margin: 0 auto; font-size: 10.5pt; text-align: left; }
+  .cover td { border: none; border-bottom: 1px solid #D5DCE6; padding: 6px 8px; background: transparent !important; }
+  .cover td:first-child { width: 48mm; color: #1F3864; font-weight: 700; }
+  .cover .rule { width: 60mm; height: 3px; background: #C55A11; margin: 6px auto 18px; }
+
+  /* Sommaire */
+  .toc h1 { margin-top: 0; }
+  .toc-row { display: flex; align-items: baseline; margin: 7px 0; font-size: 11pt; }
+  .toc-row .t { white-space: nowrap; }
+  .toc-row .dots { flex: 1; border-bottom: 1px dotted #8a96a8; margin: 0 6px; transform: translateY(-3px); }
+  .toc-row .n { width: 18px; text-align: right; }
+
+  /* Grille comparative */
+  table.grid td, table.grid th { text-align: center; padding: 4px 3px; font-size: 8.8pt; }
+  table.grid td:first-child, table.grid th:first-child { text-align: left; width: 30%; }
+  table.grid th.us, table.grid td.us { background: #FFF4E5 !important; font-weight: 700; }
+  table.grid th.us { background: #C55A11 !important; color: #fff; }
+  .y { color: #2E7D32; font-size: 11pt; }
+  .p { color: #C58A00; font-size: 11pt; }
+  .n0 { color: #B0B7C3; font-size: 11pt; }
+
+  /* Gantt */
+  table.gantt { font-size: 8.6pt; table-layout: fixed; }
+  table.gantt th { text-align: center; padding: 4px 2px; }
+  table.gantt th:first-child { text-align: left; width: 52%; }
+  table.gantt td { padding: 0; height: 15px; border: 1px solid #DDE3EC; background: #fff !important; vertical-align: middle; }
+  table.gantt td.lbl { padding: 1px 6px; line-height: 1.2; }
+  table.gantt tr.phase td { background: #E8EDF5 !important; font-weight: 700; color: #1F3864; padding: 1px 6px; height: 15px; }
+  table.gantt .bar { height: 10px; margin: 0 -1px; }
+  table.gantt .bar.first { margin-left: 3px; border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
+  table.gantt .bar.last { margin-right: 3px; border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
+  table.gantt td.ms { text-align: center; font-weight: 700; color: #C00000; font-size: 8.2pt; }
+  .k-cad { background: #5B7290; }
+  .k-a { background: #2E75B6; }
+  .k-d { background: #7E57C2; }
+  .k-b { background: #C55A11; }
+  .k-c { background: #548235; }
+  .k-t { background: #9AA5B4; }
+  .k-f { background: #1F3864; }
+  .k-s { background: repeating-linear-gradient(45deg, #9DB9DD 0 4px, #ffffff 4px 7px); border: 1px solid #2E75B6; }
+  .k-sb { background: repeating-linear-gradient(45deg, #E9B48E 0 4px, #ffffff 4px 7px); border: 1px solid #C55A11; }
+  .legend { font-size: 8.5pt; margin: 2px 0 10px; }
+  .legend span.sw { display: inline-block; width: 18px; height: 9px; margin: 0 4px 0 10px; vertical-align: middle; border-radius: 2px; }
+  .legend span.sw:first-child { margin-left: 0; }
+
+  .figure { text-align: center; margin: 6px 0 4px; break-inside: avoid; }
+  .caption { text-align: center; font-size: 9pt; color: #4a5568; font-style: italic; margin-bottom: 10px; }
+  .sources { font-size: 8.3pt; color: #4a5568; }
+  .sources li { margin: 1px 0; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COUVERTURE ============================ -->
+<section class="cover">
+  <div class="kicker">CAHIER DES CHARGES</div>
+  <div class="title">AtlasMaint</div>
+  <div class="rule"></div>
+  <div class="subtitle">Conception et développement d'une plateforme GMAO intelligente pour data center : garde-fou de redondance, assistant RAG exécuté en local et décisionnel Power BI</div>
+  <table>
+    <tr><td>Établissement</td><td>EMSI - École Marocaine des Sciences de l'Ingénieur</td></tr>
+    <tr><td>Réalisé par (binôme)</td><td>Salaheddine Merchich<br>Badreddine Oussaih</td></tr>
+    <tr><td>Encadrante</td><td>Mme Ounacer Soumia</td></tr>
+    <tr><td>Durée du projet</td><td>8 semaines de réalisation (semaine 1 : évocation du besoin ; semaine 8 : livraison)</td></tr>
+    <tr><td>Cas d'étude</td><td>Data center fictif AtlasDC - données simulées</td></tr>
+    <tr><td>Année universitaire</td><td>2026 - 2027</td></tr>
+    <tr><td>Version</td><td>6.1 - novembre 2026</td></tr>
+  </table>
+</section>
+
+<!-- ============================ SOMMAIRE ============================ -->
+<section class="toc">
+  <h1>Sommaire</h1>
+  <div class="toc-row"><span class="t">1. Contexte et problématique</span><span class="dots"></span><span class="n">{{P1}}</span></div>
+  <div class="toc-row"><span class="t">2. Objectifs</span><span class="dots"></span><span class="n">{{P2}}</span></div>
+  <div class="toc-row"><span class="t">3. Périmètre</span><span class="dots"></span><span class="n">{{P3}}</span></div>
+  <div class="toc-row"><span class="t">4. Acteurs et rôles</span><span class="dots"></span><span class="n">{{P4}}</span></div>
+  <div class="toc-row"><span class="t">5. Besoins fonctionnels</span><span class="dots"></span><span class="n">{{P5}}</span></div>
+  <div class="toc-row"><span class="t">6. Besoins non fonctionnels</span><span class="dots"></span><span class="n">{{P6}}</span></div>
+  <div class="toc-row"><span class="t">7. Architecture technique</span><span class="dots"></span><span class="n">{{P7}}</span></div>
+  <div class="toc-row"><span class="t">8. Modèle de données (tables principales)</span><span class="dots"></span><span class="n">{{P8}}</span></div>
+  <div class="toc-row"><span class="t">9. Étude de l'existant</span><span class="dots"></span><span class="n">{{P9}}</span></div>
+  <div class="toc-row"><span class="t">10. Planning : diagramme de Gantt</span><span class="dots"></span><span class="n">{{P10}}</span></div>
+  <div class="toc-row"><span class="t">11. Livrables finaux</span><span class="dots"></span><span class="n">{{P11}}</span></div>
+  <div class="toc-row"><span class="t">12. Risques et parades</span><span class="dots"></span><span class="n">{{P12}}</span></div>
+  <div class="toc-row"><span class="t">13. Critères d'acceptation</span><span class="dots"></span><span class="n">{{P13}}</span></div>
+  <div class="toc-row"><span class="t">14. Glossaire</span><span class="dots"></span><span class="n">{{P14}}</span></div>
+</section>
+
+<!-- ============================ 1. CONTEXTE ============================ -->
+<h1 class="break" id="s1">1. Contexte et problématique</h1>
+<p>Dans les infrastructures critiques comme les data centers, chaque arrêt d'équipement coûte cher et menace la disponibilité des services. Le savoir technique est dispersé (manuels PDF, rapports d'intervention, mémoire des techniciens) et le pilotage de la maintenance repose souvent sur des fichiers Excel, sans traçabilité ni indicateurs fiables.</p>
+<p>La maintenance d'un data center comporte en outre un risque qui lui est propre : arrêter un équipement pour l'entretenir réduit la redondance de l'infrastructure (N+1, 2N). Une intervention mal planifiée, par exemple deux unités de refroidissement d'une même salle arrêtées en même temps, peut provoquer l'incident qu'elle devait prévenir. Les GMAO du marché, conçues pour tous les secteurs, ne contrôlent pas ce risque (voir l'étude de l'existant, section 9).</p>
+<p>AtlasMaint est la plateforme proposée pour y répondre : elle réunit une GMAO dotée d'un <b>garde-fou de redondance</b>, un assistant IA exécuté entièrement en local et un décisionnel Power BI, appliqués au cas d'étude du data center fictif AtlasDC.</p>
+<div class="problem"><b>Problématique :</b> comment centraliser la gestion de la maintenance d'un data center, garantir qu'aucune intervention ne compromet la redondance de l'infrastructure, accélérer le diagnostic grâce à un assistant IA souverain et aider la direction à décider avec des indicateurs fiables ?</div>
+
+<h2>1.1 Cas d'étude : data center fictif AtlasDC</h2>
+<p>En l'absence d'organisme d'accueil, le projet s'appuie sur un data center fictif, secteur en forte croissance (cloud, IA) où la disponibilité est critique. Les données sont simulées de façon réaliste (hypothèses modifiables) :</p>
+<table>
+  <thead><tr><th style="width:24%">Élément</th><th>Hypothèse de simulation</th></tr></thead>
+  <tbody>
+    <tr><td>Structure</td><td>1 site, 4 zones (salles informatiques, énergie, refroidissement, groupes électrogènes), environ 80 équipements et 300 composants</td></tr>
+    <tr><td>Types d'équipements</td><td>Onduleurs (UPS) et batteries, groupes électrogènes, unités de refroidissement (CRAH), refroidisseurs d'eau (chillers), pompes, tableaux de distribution (PDU), commutateurs de transfert (ATS)</td></tr>
+    <tr><td>Redondance</td><td>Environ 15 groupes de redondance : onduleurs en 2N (chaînes A et B) ; salle informatique 1 : 7 CRAH pour 5 nécessaires (N+2) ; salle informatique 2 : 6 CRAH pour 5 nécessaires (N+1, unités CRAH-07 à CRAH-12) ; groupes électrogènes, chillers et pompes en N+1</td></tr>
+    <tr><td>Historique</td><td>18 mois, environ 1 200 ordres de travail (70 % préventifs, 30 % correctifs), avec des périodes d'indisponibilité simultanée au sein d'un même groupe</td></tr>
+    <tr><td>Utilisateurs</td><td>8 techniciens, 2 responsables maintenance, 1 administrateur, 2 membres de la direction</td></tr>
+    <tr><td>Pannes</td><td>Générées avec des profils de défaillance différents par équipement, pour que MTBF et MTTR soient significatifs</td></tr>
+    <tr><td>Stock</td><td>Environ 150 références de pièces (batteries, filtres, ventilateurs, capteurs, disjoncteurs) avec seuils minimum et mouvements</td></tr>
+  </tbody>
+</table>
+
+<h2>1.2 Cas d'usage de référence : alarme sur l'unité de refroidissement CRAH-12</h2>
+<p>Un technicien reçoit un ordre de travail correctif sur l'unité CRAH-12 (alarme de température élevée), membre du groupe de redondance de la salle informatique 2 (six unités installées pour cinq nécessaires). Au démarrage de l'intervention, AtlasMaint contrôle la redondance : CRAH-12 arrêtée, cinq unités restent disponibles, le groupe n'a plus de secours. Le verdict est <b>orange</b> : l'intervention est autorisée avec un avertissement, tracé dans le journal d'audit. Si une autre unité du groupe était déjà en maintenance, le verdict serait <b>rouge</b> et le démarrage bloqué jusqu'à une dérogation motivée du responsable maintenance.</p>
+<p>Le technicien interroge ensuite l'assistant, qui répond en priorisant les documents de CRAH-12 et en citant la source (document et page) ; faute de passage pertinent, il indique que l'information est introuvable au lieu d'inventer une réponse. Le technicien consomme une pièce du stock et clôture l'intervention avec un code de panne ; après actualisation, les dashboards reflètent l'intervention et la durée passée en redondance dégradée. Si les fonctions souhaitables sont réalisées, l'assistant suggère aussi une cause probable à partir des pannes similaires passées et le rapport clôturé est réinjecté dans la base de connaissances. Ce scénario sert de fil rouge pour la démonstration.</p>
+
+<!-- ============================ 2. OBJECTIFS ============================ -->
+<h1 id="s2">2. Objectifs</h1>
+<table>
+  <thead><tr><th style="width:7%">Réf.</th><th style="width:43%">Objectif</th><th>Critère de réussite</th></tr></thead>
+  <tbody>
+    <tr><td class="id">O1</td><td>Centraliser la gestion des équipements, ordres de travail, stocks et plans préventifs</td><td>Cycle de vie complet d'un ordre de travail géré dans l'application</td></tr>
+    <tr class="touch"><td class="id">O2</td><td>Protéger la continuité de service pendant la maintenance</td><td>100 % des mises hors service passent par le contrôle de redondance ; aucun passage sous le niveau requis sans dérogation tracée</td></tr>
+    <tr><td class="id">O3</td><td>Réduire le temps de recherche d'information lors d'un diagnostic</td><td>Réponse de l'assistant avec sources citées, en moins de 30 s sur la configuration de référence (section 6)</td></tr>
+    <tr><td class="id">O4</td><td>Mesurer la fiabilité de l'assistant</td><td>Taux de réponses correctes de 70 % ou plus sur un jeu de 30 questions ; aucune réponse sans source</td></tr>
+    <tr><td class="id">O5</td><td>Fournir un pilotage décisionnel</td><td>Dashboard Power BI avec MTBF, MTTR, disponibilité, coûts et heures en redondance dégradée</td></tr>
+    <tr><td class="id">O6</td><td>Garantir la sécurité, la traçabilité et la souveraineté des données</td><td>Accès par rôles, journal d'audit sur les actions critiques, aucune donnée transmise à un service d'IA externe</td></tr>
+  </tbody>
+</table>
+<p class="small">Les valeurs cibles de l'assistant seront confirmées après les premiers essais en semaine 5.</p>
+
+<!-- ============================ 3. PERIMETRE ============================ -->
+<h1 id="s3">3. Périmètre</h1>
+<h3>Inclus</h3>
+<ul>
+  <li>Module A : gestion de maintenance (GMAO) avec garde-fou de redondance</li>
+  <li>Module B : assistant IA basé sur le RAG, avec LLM exécuté en local (Ollama)</li>
+  <li>Module C : décisionnel Power BI connecté à PostgreSQL</li>
+  <li>Application web responsive, générateur de données simulées et corpus documentaire</li>
+</ul>
+<h3>Hors périmètre</h3>
+<ul>
+  <li>Application mobile native</li>
+  <li>IoT / capteurs temps réel et maintenance prédictive par apprentissage automatique</li>
+  <li>Fonctions DCIM complètes (gestion de capacité, câblage, schéma unifilaire électrique) : le garde-fou s'appuie sur des groupes de redondance déclarés, pas sur une modélisation de la chaîne électrique</li>
+  <li>Intégration à un ERP existant</li>
+  <li>Entraînement ou fine-tuning de modèles de langage</li>
+  <li>Documents scannés nécessitant une reconnaissance de caractères (OCR)</li>
+  <li>Publication sur Power BI Service : le décisionnel est livré sous Power BI Desktop, gratuit</li>
+</ul>
+
+<!-- ============================ 4. ACTEURS ============================ -->
+<h1 id="s4">4. Acteurs et rôles</h1>
+<table>
+  <thead><tr><th style="width:26%">Acteur</th><th>Droits principaux</th></tr></thead>
+  <tbody>
+    <tr><td>Technicien</td><td>Consulte ses interventions, les démarre et les clôture (rapport, pièces utilisées, code de panne), interroge l'assistant IA</td></tr>
+    <tr><td>Responsable maintenance</td><td>Planifie et affecte les ordres de travail, accorde les dérogations de redondance, suit les stocks, consulte les dashboards</td></tr>
+    <tr><td>Administrateur</td><td>Gère utilisateurs, rôles, équipements, groupes de redondance et documents du RAG</td></tr>
+    <tr><td>Direction</td><td>Consulte uniquement les dashboards (lecture seule)</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 5. BESOINS FONCTIONNELS ============================ -->
+<h1 id="s5">5. Besoins fonctionnels</h1>
+<p>Priorités : <b>M</b> = indispensable (garanti), <b>S</b> = souhaitable (réalisé si le jalon du module est tenu), <b>B</b> = bonus. Les exigences marquées <span class="star">★</span> (lignes surlignées) constituent la touche différenciante issue de l'étude de l'existant (section 9).</p>
+
+<h2>Module A - Gestion de maintenance (GMAO)</h2>
+<table>
+  <thead><tr><th>ID</th><th>Exigence</th><th class="c">Prio.</th></tr></thead>
+  <tbody>
+    <tr><td class="id">FA1</td><td>Patrimoine en hiérarchie site, zone, équipement, composant ; fiche équipement (constructeur, modèle, criticité, groupe de redondance, documents liés)</td><td class="prio">M</td></tr>
+    <tr><td class="id">FA2</td><td>Création d'ordres de travail correctifs et préventifs (équipement, priorité, description, mise hors service requise)</td><td class="prio">M</td></tr>
+    <tr><td class="id">FA3</td><td>Cycle de vie d'un ordre : créé, assigné, en cours, terminé ; le passage à « en cours » déclenche le contrôle de redondance (FA9)</td><td class="prio">M</td></tr>
+    <tr><td class="id">FA4</td><td>Plans de maintenance préventive (périodicité) avec génération automatique des ordres et alertes d'échéance</td><td class="prio">M</td></tr>
+    <tr><td class="id">FA5</td><td>Stock de pièces : seuil minimum, alerte, consommation par intervention</td><td class="prio">M</td></tr>
+    <tr><td class="id">FA6</td><td>Historique par équipement et calcul des coûts (main d'œuvre + pièces)</td><td class="prio">M</td></tr>
+    <tr><td class="id">FA7</td><td>Codification des pannes, obligatoire à la clôture</td><td class="prio">M</td></tr>
+    <tr><td class="id">FA8</td><td>Journal de traçabilité des actions critiques (qui, quoi, quand), dérogations de redondance comprises</td><td class="prio">M</td></tr>
+    <tr class="touch"><td class="id">FA9 <span class="star">★</span></td><td><b>Garde-fou de redondance.</b> Avant toute mise hors service, calcul du nombre d'équipements qui resteront disponibles dans le groupe (pannes et interventions en cours déduites), comparé au nombre nécessaire N. Verdict <b>vert</b> (plus de N : la redondance est conservée), <b>orange</b> (exactement N : démarrage autorisé, avertissement affiché et tracé) ou <b>rouge</b> (moins de N : démarrage bloqué, sauf dérogation motivée du responsable maintenance)</td><td class="prio">M</td></tr>
+    <tr><td class="id">FA10</td><td>Notifications dans l'application (échéances préventives, stock sous seuil, affectation d'un ordre, verdict orange ou rouge)</td><td class="prio">S</td></tr>
+    <tr class="touch"><td class="id">FA11 <span class="star">★</span></td><td>Détection des conflits de planification : alerte lorsque deux interventions avec mise hors service se chevauchent dans le temps sur un même groupe de redondance</td><td class="prio">S</td></tr>
+  </tbody>
+</table>
+
+<h2>Module B - Assistant IA (RAG local)</h2>
+<table>
+  <thead><tr><th>ID</th><th>Exigence</th><th class="c">Prio.</th></tr></thead>
+  <tbody>
+    <tr><td class="id">FB1</td><td>Ingestion de documents (PDF, DOCX) : extraction, découpage en segments (chunks), embeddings, stockage vectoriel, rattachement au modèle d'équipement concerné</td><td class="prio">M</td></tr>
+    <tr><td class="id">FB2</td><td>Chat avec réponses citées : document source, page (pour les PDF) et extrait utilisé</td><td class="prio">M</td></tr>
+    <tr><td class="id">FB3</td><td>Contexte d'intervention : priorisation des documents de l'équipement de l'ordre en cours ; le contexte transmis à l'assistant inclut l'équipement, son modèle et l'état de redondance de son groupe</td><td class="prio">M</td></tr>
+    <tr><td class="id">FB4</td><td>Refus motivé : en dessous d'un seuil de similarité, l'assistant déclare l'information introuvable au lieu de générer une réponse</td><td class="prio">M</td></tr>
+    <tr><td class="id">FB5</td><td>Évaluation du RAG : jeu de 30 questions-réponses de référence, taux de réponses correctes et taux de refus justifiés</td><td class="prio">M</td></tr>
+    <tr><td class="id">FB6</td><td>Réinjection des rapports d'intervention clôturés dans la base de connaissances</td><td class="prio">S</td></tr>
+    <tr><td class="id">FB7</td><td>Fonction « suggérer une cause probable » à partir des pannes similaires passées</td><td class="prio">S</td></tr>
+    <tr><td class="id">FB8</td><td>Historique des conversations et retour utilisateur (utile / non utile)</td><td class="prio">B</td></tr>
+  </tbody>
+</table>
+
+<h2>Module C - Décisionnel (Power BI)</h2>
+<table>
+  <thead><tr><th>ID</th><th>Exigence</th><th class="c">Prio.</th></tr></thead>
+  <tbody>
+    <tr><td class="id">FC1</td><td>Modèle en étoile : faits (interventions, pannes, consommation de pièces, périodes de redondance dégradée) ; dimensions (équipement, groupe de redondance, temps, technicien, type de panne)</td><td class="prio">M</td></tr>
+    <tr><td class="id">FC2</td><td>KPIs : MTBF, MTTR, disponibilité, taux préventif/correctif, coût par équipement, top pannes récurrentes</td><td class="prio">M</td></tr>
+    <tr class="touch"><td class="id">FC3 <span class="star">★</span></td><td>KPIs de continuité : heures passées en redondance dégradée par groupe et par zone, nombre de dérogations accordées</td><td class="prio">M</td></tr>
+    <tr><td class="id">FC4</td><td>Mesures DAX, comparaison période sur période, drill-through par équipement</td><td class="prio">M</td></tr>
+    <tr><td class="id">FC5</td><td>Connexion à PostgreSQL via vues SQL dédiées (compte en lecture seule), en mode Import</td><td class="prio">M</td></tr>
+  </tbody>
+</table>
+
+<h2>Données simulées</h2>
+<table>
+  <thead><tr><th>ID</th><th>Exigence</th><th class="c">Prio.</th></tr></thead>
+  <tbody>
+    <tr><td class="id">FD1</td><td>Générateur de données reproductible (graine fixe) : équipements, groupes de redondance, utilisateurs, ordres de travail, pannes, stock</td><td class="prio">M</td></tr>
+    <tr><td class="id">FD2</td><td>Corpus documentaire du RAG : manuels constructeurs publics (onduleurs, refroidissement, groupes électrogènes) et documents fictifs (procédures internes, rapports d'intervention), en PDF numériques et DOCX</td><td class="prio">M</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 6. BESOINS NON FONCTIONNELS ============================ -->
+<h1 id="s6">6. Besoins non fonctionnels</h1>
+<table>
+  <thead><tr><th style="width:17%">Catégorie</th><th style="width:55%">Exigence</th><th>Vérification</th></tr></thead>
+  <tbody>
+    <tr><td>Performance</td><td>Pages standard en moins de 2 s ; verdict du garde-fou en moins de 1 s ; réponse de l'assistant affichée en streaming, complète en moins de 30 s</td><td>Mesures sur le jeu de données complet, configuration de référence</td></tr>
+    <tr><td>Sécurité</td><td>Authentification JWT, autorisation par rôles (Spring Security), validation des entrées (Bean Validation), mots de passe hachés (BCrypt), compte BI en lecture seule</td><td>Tests d'accès sur les 4 profils</td></tr>
+    <tr><td>Traçabilité</td><td>Journal d'audit en ajout seul (ni modification ni suppression depuis l'application) : clôtures, mouvements de stock, gestion des utilisateurs, dérogations de redondance</td><td>Contrôle du journal après le scénario CRAH-12</td></tr>
+    <tr><td>Fiabilité de l'IA</td><td>70 % ou plus de réponses correctes ; chaque réponse accompagnée d'au moins une source ; refus explicite lorsque l'information est absente du corpus</td><td>Jeu d'évaluation de 30 questions (FB5)</td></tr>
+    <tr class="touch"><td>Souveraineté</td><td>LLM et embeddings exécutés en local (Ollama) ; aucun appel à un service d'IA externe ; fonctionnement sans connexion Internet une fois les modèles installés. Ce mode est compatible avec l'obligation d'hébergement national des données sensibles (loi marocaine 05-20, art. 11)</td><td>Démonstration avec le réseau Internet coupé</td></tr>
+    <tr><td>Résilience</td><td>Si l'assistant IA est indisponible, la GMAO, le garde-fou et les dashboards restent pleinement utilisables ; le chat affiche un message d'indisponibilité</td><td>Test avec le service Ollama arrêté</td></tr>
+    <tr><td>Ergonomie</td><td>Interface web responsive (poste de travail et tablette), en français ; verdicts du garde-fou signalés par couleur, icône et libellé (lisibles sans distinguer les couleurs)</td><td>Revue des maquettes en S2</td></tr>
+    <tr><td>Maintenabilité</td><td>Architecture en couches, tests unitaires et d'intégration (couverture de 60 % ou plus sur la couche service), documentation OpenAPI</td><td>Rapport de couverture JaCoCo</td></tr>
+    <tr><td>Portabilité</td><td>Démarrage par une seule commande Docker Compose ; intégration continue avec GitHub Actions (compilation, tests)</td><td>Pipeline au vert sur la branche principale</td></tr>
+    <tr><td>Environnement d'exécution</td><td>Configuration de référence : 16 Go de RAM, processeur 8 cœurs, GPU NVIDIA 8 Go de VRAM ; LLM quantifié sur 4 bits (6 Go)</td><td>Fiche de configuration jointe au rapport</td></tr>
+    <tr><td>Conformité</td><td>Données 100 % fictives (aucune donnée personnelle réelle) ; manuels publics utilisés à des fins strictement académiques, conditions d'usage vérifiées et sources citées</td><td>Liste des sources du corpus</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 7. ARCHITECTURE ============================ -->
+<h1 id="s7">7. Architecture technique</h1>
+<table>
+  <thead><tr><th style="width:17%">Couche</th><th style="width:47%">Technologie retenue</th><th>Justification</th></tr></thead>
+  <tbody>
+    <tr><td>Frontend</td><td>React et TypeScript, outil de build Vite, bibliothèque de composants MUI</td><td>Typage statique, écosystème mature, composants prêts à l'emploi</td></tr>
+    <tr><td>Backend API</td><td>Java 21, Spring Boot 4.0 : Spring Web, Spring Data JPA, Spring Security (JWT), Bean Validation</td><td>Standard en entreprise ; compatible avec Spring AI 2.0</td></tr>
+    <tr><td>Base relationnelle</td><td>PostgreSQL 17, migrations avec Flyway</td><td>Robuste, gratuit, connecteur natif Power BI</td></tr>
+    <tr><td>Base vectorielle</td><td>pgvector dans la même base PostgreSQL : index HNSW, distance cosinus, vecteurs de 1024 dimensions</td><td>Une seule base à administrer ; filtrage des segments par équipement</td></tr>
+    <tr><td>RAG</td><td>Spring AI 2.0 : PagePdfDocumentReader (PDF, numéro de page conservé), TikaDocumentReader (DOCX), TokenTextSplitter, PgVectorStore, ChatClient avec filtre de métadonnées par équipement</td><td>Intégration native à Spring ; le numéro de page conservé permet la citation (FB2)</td></tr>
+    <tr><td>LLM local</td><td>Ministral 3 8B Instruct exécuté par Ollama, quantifié Q4_K_M (6 Go), licence Apache 2.0</td><td>Multilingue (français compris), conçu pour le matériel courant, tient sur la configuration de référence</td></tr>
+    <tr><td>Embeddings</td><td>bge-m3 exécuté par Ollama (multilingue, 1024 dimensions)</td><td>Recherche multilingue performante, français compris</td></tr>
+    <tr class="touch"><td>Garde-fou de redondance</td><td>Service métier Spring dédié (règle de calcul sur les groupes de redondance), sans dépendance externe</td><td>Logique déterministe, testable unitairement</td></tr>
+    <tr><td>Générateur de données</td><td>Module Java (profil Spring « seed »), bibliothèque Datafaker, graine fixe</td><td>Même langage que le backend ; jeu reproductible</td></tr>
+    <tr><td>Business Intelligence</td><td>Power BI Desktop en mode Import, connecteur PostgreSQL sur vues SQL dédiées</td><td>Gratuit ; le mode Import convient aux mesures DAX de comparaison temporelle</td></tr>
+    <tr><td>Tests</td><td>JUnit 5, Mockito, Testcontainers (PostgreSQL + pgvector), JaCoCo</td><td>Tests d'intégration sur une vraie base</td></tr>
+    <tr><td>Déploiement</td><td>Docker Compose (frontend servi par Nginx, backend, PostgreSQL) ; Ollama installé sur la machine hôte ; GitHub Actions</td><td>Ollama sur l'hôte pour un accès direct au GPU</td></tr>
+  </tbody>
+</table>
+<div class="callout blue"><b>Choix structurant :</b> le backend, le RAG et le garde-fou de redondance restent dans un seul service Spring Boot, adossé à une seule base PostgreSQL (pgvector). Cette architecture réduit la complexité, point important avec seulement 8 semaines de réalisation.</div>
+
+<!-- ============================ 8. MODELE DE DONNEES ============================ -->
+<h1 id="s8">8. Modèle de données (tables principales)</h1>
+<table>
+  <thead><tr><th style="width:17%">Domaine</th><th>Tables</th></tr></thead>
+  <tbody>
+    <tr><td>Accès</td><td>users, roles</td></tr>
+    <tr><td>Patrimoine</td><td>sites, equipments (hiérarchie par parent_id, criticité, redundancy_group_id)</td></tr>
+    <tr class="touch"><td>Redondance</td><td>redundancy_groups (type N+1, N+2 ou 2N, nombre nécessaire N), redundancy_overrides (dérogations : ordre de travail, responsable, motif, date)</td></tr>
+    <tr><td>Maintenance</td><td>work_orders (avec indicateur de mise hors service), interventions, failures (codes de panne), maintenance_plans</td></tr>
+    <tr><td>Stock</td><td>spare_parts, stock_movements</td></tr>
+    <tr><td>IA / RAG</td><td>documents (rattachés à un modèle d'équipement), vector_store (segments, métadonnées et embedding ; table gérée par Spring AI), chat_history, rag_evaluations</td></tr>
+    <tr><td>Audit</td><td>audit_logs (ajout seul)</td></tr>
+    <tr><td>Décisionnel</td><td>Vues SQL en lecture seule : v_fact_interventions, v_fact_failures, v_fact_parts_consumption, v_fact_degraded_redundancy et vues de dimensions v_dim_*</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 9. ETUDE DE L'EXISTANT ============================ -->
+<h1 class="break" id="s9">9. Étude de l'existant</h1>
+<h2>9.1 Démarche</h2>
+<p>Sept solutions concurrentes ont été analysées en novembre 2026 à partir de leur documentation publique : quatre GMAO commerciales dotées d'un assistant IA, une GMAO collaborative française, une GMAO open source et un logiciel DCIM spécialisé data center. Les critères retenus découlent du besoin d'AtlasDC : couverture GMAO, assistant IA sur la documentation technique, citation des sources, exécution locale de l'IA, contrôle de la redondance avant intervention, indicateurs de fiabilité et coût d'accès.</p>
+
+<h2>9.2 Solutions analysées</h2>
+<table>
+  <thead><tr><th style="width:15%">Solution</th><th style="width:15%">Type</th><th style="width:33%">Points forts</th><th>Limites au regard du besoin</th></tr></thead>
+  <tbody>
+    <tr><td><b>IBM Maximo Application Suite</b></td><td>EAM de référence, SaaS ou sur site</td><td>Couverture fonctionnelle très complète ; Maximo Assistant agentique (watsonx)</td><td>IA sur site : cluster Red Hat OpenShift et nœud GPU (184 Go de RAM, GPU NVIDIA H100) ; licences par AppPoints ; aucun contrôle de redondance documenté</td></tr>
+    <tr><td><b>MaintainX</b></td><td>GMAO SaaS</td><td>MaintainX Assist (ex-CoPilot, renommé en août 2026) : interroge les manuels PDF des équipements, renvoie aux pages sources, enrichit les ordres de travail</td><td>Exclusivement cloud : manuels et questions quittent le site ; GMAO générique</td></tr>
+    <tr><td><b>Fiix</b> (Rockwell Automation)</td><td>GMAO SaaS</td><td>Assistant Fiix MAX sur l'historique et la documentation ; tableaux de bord prédictifs Foresight</td><td>Hébergé sur le cloud Rockwell, avec services d'IA tiers ; MAX en option payante (offres de 45 à 75 $ par utilisateur et par mois) ; générique</td></tr>
+    <tr><td><b>CARL Source</b> (Berger-Levrault)</td><td>GMAO / EAM, leader français, SaaS ou sur site</td><td>Couverture étendue ; briques IA CARL AI.Gen (copilote), Optim (planification), Predict (IoT)</td><td>Solution d'entreprise (coût, projet d'intégration) ; pas de contrôle de redondance propre au data center</td></tr>
+    <tr><td><b>Mobility Work</b></td><td>GMAO SaaS collaborative (France)</td><td>Application mobile, réseau d'entraide ; « Synthèse IA » de l'historique d'un équipement (bêta)</td><td>La synthèse couvre 6 mois et ne lit pas les documents joints ; cloud ; IA réservée aux offres supérieures</td></tr>
+    <tr><td><b>Atlas CMMS</b></td><td>GMAO open source (GPLv3), auto-hébergeable</td><td>Gratuit, Spring Boot + React ; ordres de travail, préventif, stock, analytique</td><td>Aucun assistant IA intégré ; générique</td></tr>
+    <tr><td><b>Sunbird dcTrack</b></td><td>DCIM spécialisé data center</td><td>Analyse d'impact électrique et frigorifique, validation de la redondance N / N+1, gestion des changements</td><td>N'est pas une GMAO : préventif, stock et indicateurs de fiabilité y sont secondaires ; pas d'assistant documentaire ; licence commerciale</td></tr>
+  </tbody>
+</table>
+
+<div class="keep">
+<h2>9.3 Grille comparative</h2>
+<table class="grid">
+  <thead>
+    <tr><th>Critère</th><th>Maximo</th><th>MaintainX</th><th>Fiix</th><th>CARL Source</th><th>Mobility Work</th><th>Atlas CMMS</th><th>dcTrack</th><th class="us">AtlasMaint</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>GMAO complète (ordres, préventif, stock, coûts)</td><td class="y">●</td><td class="y">●</td><td class="y">●</td><td class="y">●</td><td class="y">●</td><td class="y">●</td><td class="p">◐</td><td class="us y">●</td></tr>
+    <tr><td>Assistant IA sur la documentation technique</td><td class="p">◐</td><td class="y">●</td><td class="y">●</td><td class="p">◐</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="us y">●</td></tr>
+    <tr><td>Citation de la page source</td><td class="n0">○</td><td class="y">●</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="us y">●</td></tr>
+    <tr><td>IA exécutable sur un poste local, sans cloud</td><td class="p">◐</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="us y">●</td></tr>
+    <tr><td>Fiabilité de l'IA mesurée et publiée</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="us y">●</td></tr>
+    <tr><td>Contrôle de redondance avant intervention</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="n0">○</td><td class="y">●</td><td class="us y">●</td></tr>
+    <tr><td>Indicateurs de fiabilité (MTBF, MTTR)</td><td class="y">●</td><td class="y">●</td><td class="y">●</td><td class="y">●</td><td class="y">●</td><td class="p">◐</td><td class="p">◐</td><td class="us y">●</td></tr>
+    <tr><td>Coût d'accès</td><td style="font-size:8pt">Licence élevée</td><td style="font-size:8pt">Abonnement</td><td style="font-size:8pt">45-75 $/util./mois</td><td style="font-size:8pt">Licence éditeur</td><td style="font-size:8pt">Abonnement</td><td style="font-size:8pt">Gratuit</td><td style="font-size:8pt">Licence</td><td class="us" style="font-size:8pt">Gratuit</td></tr>
+  </tbody>
+</table>
+<p class="small">● disponible &nbsp; ◐ partiel ou sous conditions lourdes &nbsp; ○ absent ou non documenté publiquement. Pour Maximo, l'IA sur site exige un cluster GPU de classe serveur.</p>
+</div>
+
+<h2>9.4 Synthèse : AtlasMaint est-il mieux que l'existant ?</h2>
+<ul>
+  <li><b>Sur l'assistant IA seul, non.</b> MaintainX, Fiix, IBM et CARL proposent déjà un assistant documentaire ; MaintainX renvoie même aux pages des manuels. Un assistant RAG ne suffit plus à différencier AtlasMaint.</li>
+  <li><b>Sur la souveraineté, oui.</b> L'IA du marché fonctionne dans le cloud de l'éditeur, ou exige une infrastructure GPU de classe serveur pour fonctionner sur site (Maximo). Or les plans et procédures d'un data center sont sensibles, et la loi 05-20 impose l'hébergement au Maroc des données sensibles des infrastructures d'importance vitale.</li>
+  <li><b>Sur le risque propre au data center, aucune GMAO étudiée ne répond.</b> Aucune ne vérifie la redondance avant d'autoriser une intervention. Ce contrôle existe dans les DCIM comme dcTrack, mais séparé du flux de maintenance (ordres de travail, préventif, stock) et sans assistant IA.</li>
+</ul>
+<div class="callout">
+  <b>La touche AtlasMaint : une GMAO souveraine qui protège la redondance du data center.</b> AtlasMaint réunit trois éléments qu'aucune solution étudiée ne combine :
+  <ul style="margin-bottom:2px">
+    <li><b>Garde-fou de redondance</b> intégré au cycle de l'ordre de travail (FA9, FA11) et mesuré dans le décisionnel (FC3) : la GMAO empêche une intervention de faire passer un groupe sous son niveau requis. Elle transpose dans la maintenance courante le principe de maintenabilité concurrente des data centers Tier III.</li>
+    <li><b>IA 100 % locale</b> sur un poste de 16 Go de RAM, sans cluster GPU ni cloud, et utilisable sans connexion Internet.</li>
+    <li><b>IA vérifiable</b> : citation de la page source, refus explicite hors corpus, taux de réponses correctes mesuré et publié dans le rapport (FB2, FB4, FB5).</li>
+  </ul>
+</div>
+<p><b>Limites assumées :</b> AtlasMaint ne rivalise pas avec la profondeur fonctionnelle des éditeurs (mobile, IoT, prédictif, multi-sites) ni avec la modélisation électrique d'un DCIM ; ces éléments sont hors périmètre (section 3).</p>
+<p class="small"><b>Sources consultées (novembre 2026) :</b> documentation IBM Maximo Application Suite (AI Service, Maximo Assistant) ; centre d'aide MaintainX (MaintainX Assist) ; Fiix (Fiix MAX FAQ, page IA, grille tarifaire) ; carl-software.fr (CARL Source, CARL AI.Gen) ; centre d'aide Mobility Work (Synthèse IA) ; dépôt GitHub Atlas CMMS ; fiches techniques Sunbird dcTrack ; loi n° 05-20 relative à la cybersécurité (DGSSI).</p>
+
+<!-- ============================ 10. PLANNING ============================ -->
+<h1 class="break" id="s10">10. Planning : diagramme de Gantt</h1>
+<p>Le planning couvre 8 semaines de réalisation, du cadrage à la livraison. Les diagrammes d'activité métier sont traités dans le dossier de conception UML (livrable séparé).</p>
+<!--GANTT-->
+<div class="legend">
+  <span class="sw k-cad"></span>Cadrage
+  <span class="sw k-a"></span>Module A
+  <span class="sw k-d"></span>Données
+  <span class="sw k-b"></span>Module B
+  <span class="sw k-c"></span>Module C
+  <span class="sw k-t"></span>Transverse
+  <span class="sw k-f"></span>Livraison
+  <span class="sw k-s"></span>Exigences S (si le jalon est tenu)
+  &nbsp;&nbsp;<b style="color:#C00000">◆</b> Jalon
+</div>
+
+<h3>Jalons et livrables de validation</h3>
+<table>
+  <thead><tr><th style="width:8%">Jalon</th><th style="width:13%">Échéance</th><th>Livrables de validation</th></tr></thead>
+  <tbody>
+    <tr><td class="id">J1</td><td>Fin S1</td><td>Cahier des charges validé, planning de livraison</td></tr>
+    <tr><td class="id">J2</td><td>Fin S2</td><td>Dossier de conception UML (cas d'utilisation, classes, séquences boîte noire et boîte blanche, activités), maquettes, socle exécutable avec authentification et rôles</td></tr>
+    <tr><td class="id">J3</td><td>Fin S4</td><td>Module A (FA1 à FA9) avec ses tests, générateur et jeu de données simulées complet</td></tr>
+    <tr><td class="id">J4</td><td>Fin S6</td><td>Pipeline RAG, chat sourcé et rapport d'évaluation sur 30 questions (FB1 à FB5), choix des modèles validé</td></tr>
+    <tr><td class="id">J5</td><td>Fin S7</td><td>Fichier .pbix, vues SQL, modèle en étoile et KPIs de continuité (FC1 à FC5)</td></tr>
+    <tr><td class="id">J6</td><td>Fin S8</td><td>Livraison : application déployable, documentation, démonstration CRAH-12, rapport finalisé (gel des fonctionnalités en début de S8)</td></tr>
+  </tbody>
+</table>
+<p class="small">Rédaction du rapport : un chapitre par semaine en parallèle du développement (contexte et besoin en S1-S2, conception en S2, module A en S4, RAG en S5-S6, BI en S7, relecture croisée en S8), afin de ne pas concentrer la rédaction en fin de projet.</p>
+
+<!-- ============================ 11. LIVRABLES ============================ -->
+<h1 id="s11">11. Livrables finaux</h1>
+<ul>
+  <li>Code source (dépôt Git) et déploiement Docker Compose</li>
+  <li>Dossier de conception UML (StarUML) : cas d'utilisation, classes, séquences boîte noire et boîte blanche, activités</li>
+  <li>Documentation technique et API (OpenAPI)</li>
+  <li>Générateur et jeu de données simulées, dont la matrice des groupes de redondance ; corpus documentaire</li>
+  <li>Rapport d'évaluation du RAG (jeu de test, taux de réponses correctes et de refus justifiés)</li>
+  <li>Fichier Power BI (.pbix), vues SQL et modèle en étoile</li>
+  <li>Rapport de projet et démonstration du scénario CRAH-12</li>
+</ul>
+
+<!-- ============================ 12. RISQUES ============================ -->
+<h1 id="s12">12. Risques et parades</h1>
+<table>
+  <thead><tr><th style="width:33%">Risque</th><th style="width:9%" class="c">Impact</th><th>Parade</th></tr></thead>
+  <tbody>
+    <tr><td>Calendrier de 8 semaines trop serré</td><td class="c">Élevé</td><td>Priorités M/S/B, jalons de fin de module, gel des fonctionnalités en début de S8</td></tr>
+    <tr><td>Coordination au sein du binôme (conflits de code, charge inégale)</td><td class="c">Moyen</td><td>Une branche Git par fonctionnalité, revue de code croisée, point d'avancement hebdomadaire</td></tr>
+    <tr><td>Réponses erronées du LLM local (modèle de petite taille)</td><td class="c">Élevé</td><td>Citations obligatoires, seuil de similarité avec refus explicite (FB4), jeu d'évaluation, réglage du découpage</td></tr>
+    <tr><td>Qualité du français du modèle local</td><td class="c">Moyen</td><td>Ministral 3 8B retenu pour son support multilingue ; validation sur le jeu de 30 questions dès S5 ; repli sur Ministral 3 14B (9 Go) au prix d'une latence plus élevée</td></tr>
+    <tr><td>Matériel insuffisant pour Ollama</td><td class="c">Moyen</td><td>Réponses en streaming ; repli sur Ministral 3 3B (3 Go)</td></tr>
+    <tr class="touch"><td>Règles de redondance mal paramétrées (blocage injustifié ou autorisation à tort)</td><td class="c">Moyen</td><td>Règle unique et explicite (disponibles après arrêt comparés à N), tests unitaires sur les trois verdicts, dérogation tracée en dernier recours</td></tr>
+    <tr><td>Données simulées peu réalistes</td><td class="c">Moyen</td><td>Profils de défaillance distincts par équipement, indisponibilités simultanées simulées, graine fixe</td></tr>
+    <tr><td>Qualité d'extraction des PDF</td><td class="c">Moyen</td><td>Corpus limité aux PDF numériques (texte sélectionnable) ; contrôle visuel des segments extraits</td></tr>
+    <tr><td>Environnement indisponible le jour de la démonstration de livraison</td><td class="c">Moyen</td><td>Démarrage Docker Compose répété en S8, scénario CRAH-12 scripté, captures de secours</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================ 13. CRITERES ============================ -->
+<h1 id="s13">13. Critères d'acceptation</h1>
+<ul>
+  <li>Toutes les exigences M sont implémentées et démontrables.</li>
+  <li>Cycle complet démontré sur l'unité de refroidissement CRAH-12 : contrôle de redondance, ordre de travail, assistant sourcé, clôture, actualisation du dashboard.</li>
+  <li>Garde-fou de redondance démontré sur ses trois verdicts (vert, orange, rouge), avec une dérogation tracée dans le journal d'audit.</li>
+  <li>Taux de réponses correctes du RAG mesuré et documenté (objectif visé : 70 % ou plus) ; aucune réponse sans source sur le jeu de test.</li>
+  <li>Assistant fonctionnel avec le réseau Internet coupé (exécution 100 % locale).</li>
+  <li>Contrôle d'accès par rôle vérifié pour les 4 profils.</li>
+  <li>Application démarrable par une seule commande Docker Compose (hors installation d'Ollama et des modèles).</li>
+</ul>
+
+<!-- ============================ 14. GLOSSAIRE ============================ -->
+<h1 id="s14">14. Glossaire</h1>
+<table>
+  <thead><tr><th style="width:24%">Terme</th><th>Définition</th></tr></thead>
+  <tbody>
+    <tr><td>GMAO</td><td>Gestion de la Maintenance Assistée par Ordinateur</td></tr>
+    <tr><td>DCIM</td><td>Data Center Infrastructure Management : logiciel de gestion des infrastructures physiques d'un data center (capacité, énergie, refroidissement, câblage)</td></tr>
+    <tr><td>RAG</td><td>Retrieval-Augmented Generation : réponse d'un LLM fondée sur des documents retrouvés</td></tr>
+    <tr><td>Embedding</td><td>Représentation vectorielle d'un texte pour la recherche par similarité</td></tr>
+    <tr><td>Segment (chunk)</td><td>Portion de document indexée séparément dans la base vectorielle</td></tr>
+    <tr><td>Ollama</td><td>Outil pour exécuter des modèles de langage en local</td></tr>
+    <tr><td>Quantification</td><td>Réduction de la précision des poids d'un modèle (ici 4 bits) pour diminuer sa taille en mémoire</td></tr>
+    <tr><td>N, N+1, N+2, 2N</td><td>N : nombre d'équipements nécessaires pour supporter la charge ; N+1 / N+2 : un ou deux équipements de secours en plus ; 2N : infrastructure entièrement doublée (chaînes indépendantes A et B)</td></tr>
+    <tr><td>Groupe de redondance</td><td>Ensemble d'équipements interchangeables assurant une même fonction (par exemple les six CRAH de la salle informatique 2)</td></tr>
+    <tr><td>Redondance dégradée</td><td>État d'un groupe qui ne dispose plus d'aucun équipement de secours (disponibles inférieurs ou égaux à N)</td></tr>
+    <tr><td>Dérogation</td><td>Autorisation motivée, accordée par le responsable maintenance, de démarrer une intervention malgré un verdict rouge ; elle est tracée dans le journal d'audit</td></tr>
+    <tr><td>Tier III</td><td>Niveau de classification de l'Uptime Institute exigeant la maintenabilité concurrente : tout équipement peut être arrêté pour maintenance sans interrompre le service</td></tr>
+    <tr><td>MTBF</td><td>Mean Time Between Failures : temps moyen entre pannes</td></tr>
+    <tr><td>MTTR</td><td>Mean Time To Repair : temps moyen de réparation</td></tr>
+    <tr><td>Disponibilité</td><td>MTBF / (MTBF + MTTR)</td></tr>
+    <tr><td>UPS</td><td>Onduleur : alimentation de secours sans interruption</td></tr>
+    <tr><td>CRAH</td><td>Unité de traitement d'air des salles informatiques (refroidissement)</td></tr>
+    <tr><td>DAX</td><td>Langage de formules de Power BI</td></tr>
+    <tr><td>JWT</td><td>JSON Web Token : jeton signé transportant l'identité et les rôles de l'utilisateur</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

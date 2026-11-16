@@ -1,0 +1,1154 @@
+{
+  "_type": "Project",
+  "_id": "AB3AD263E6A54895",
+  "name": "AtlasMaint",
+  "ownedElements": [
+    {
+      "_type": "UMLModel",
+      "_id": "15C72F94D7634845",
+      "name": "Model",
+      "ownedElements": [
+        {
+          "_type": "UMLModel",
+          "_id": "4B95F7CB1F024195",
+          "name": "01_UseCases",
+          "ownedElements": [
+            {
+              "_type": "UMLActor",
+              "_id": "45A40A0745BF437B",
+              "name": "Technicien"
+            },
+            {
+              "_type": "UMLActor",
+              "_id": "1D3DCCE4FF7C4C46",
+              "name": "Responsable maintenance"
+            },
+            {
+              "_type": "UMLActor",
+              "_id": "3BCD565B88A24A46",
+              "name": "Administrateur"
+            },
+            {
+              "_type": "UMLActor",
+              "_id": "1339F697D0D4469A",
+              "name": "Direction"
+            },
+            {
+              "_type": "UMLUseCase",
+              "_id": "3F831101204C4A71",
+              "name": "S'authentifier"
+            },
+            {
+              "_type": "UMLUseCase",
+              "_id": "93E774E8DC684A30",
+              "name": "Gérer le patrimoine"
+            },
+            {
+              "_type": "UMLUseCase",
+              "_id": "3E56F082465D42EB",
+              "name": "Gérer les ordres de travail"
+            },
+            {
+              "_type": "UMLUseCase",
+              "_id": "6DFF4FE927EE4B03",
+              "name": "Contrôler la redondance"
+            },
+            {
+              "_type": "UMLUseCase",
+              "_id": "B19757E5948B4BB7",
+              "name": "Gérer le stock"
+            },
+            {
+              "_type": "UMLUseCase",
+              "_id": "E1C0926CBFAA451F",
+              "name": "Interroger l'assistant IA"
+            },
+            {
+              "_type": "UMLUseCase",
+              "_id": "2E5667B6FC124F2D",
+              "name": "Gérer le corpus documentaire"
+            },
+            {
+              "_type": "UMLUseCase",
+              "_id": "4CCDD66D81204753",
+              "name": "Consulter les dashboards"
+            },
+            {
+              "_type": "UMLInclude",
+              "_id": "3548D75D7FC84305",
+              "source": {
+                "$ref": "3E56F082465D42EB"
+              },
+              "target": {
+                "$ref": "6DFF4FE927EE4B03"
+              }
+            },
+            {
+              "_type": "UMLInclude",
+              "_id": "59AEE23727584825",
+              "source": {
+                "$ref": "E1C0926CBFAA451F"
+              },
+              "target": {
+                "$ref": "3F831101204C4A71"
+              }
+            },
+            {
+              "_type": "UMLUseCaseDiagram",
+              "_id": "ABCC2421505448FE",
+              "name": "UC01_Global",
+              "ownedViews": []
+            },
+            {
+              "_type": "UMLUseCaseDiagram",
+              "_id": "7FD2304C048B472C",
+              "name": "UC02_ModuleA_GMAO",
+              "ownedViews": []
+            },
+            {
+              "_type": "UMLUseCaseDiagram",
+              "_id": "BFB9838F3BB44831",
+              "name": "UC03_ModuleB_RAG",
+              "ownedViews": []
+            },
+            {
+              "_type": "UMLUseCaseDiagram",
+              "_id": "BC31B5813C684D0B",
+              "name": "UC04_ModuleC_BI",
+              "ownedViews": []
+            }
+          ]
+        },
+        {
+          "_type": "UMLModel",
+          "_id": "B9BB81AA241C4C0F",
+          "name": "02_Domain",
+          "ownedElements": [
+            {
+              "_type": "UMLClass",
+              "_id": "07490D479E7848C6",
+              "name": "User",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "6A32088820B04555",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "465DD4AD7D414E4B",
+                  "name": "email",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "002BE5D233984076",
+                  "name": "passwordHash",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "7462C7162DA84AA1",
+                  "name": "fullName",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "E887030A6801464F",
+                  "name": "active",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "555EF1DDAD844175",
+                  "name": "hasRole()",
+                  "visibility": "public"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "52FB18BB93014D4E",
+              "name": "Role",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "44EE5552A6494632",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "2C9C0C6E1FE54825",
+                  "name": "code",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "18098FC4D0F04CB3",
+                  "name": "label",
+                  "visibility": "private"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "F9A187047743443D",
+              "name": "Site",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "F841A5095FE443F8",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "A6D7900FCBC64689",
+                  "name": "name",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "1568F1EAF35048FD",
+                  "name": "code",
+                  "visibility": "private"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "CAF86C6C9EAF4740",
+              "name": "Equipment",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "7D37200A1D2647CE",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "5AC4BA1E86C44BD8",
+                  "name": "code",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "D2D10C3094334A3E",
+                  "name": "name",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "AEE3E52AFAB44B57",
+                  "name": "manufacturer",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "84F6183F70324D21",
+                  "name": "model",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "1428773F339F4B57",
+                  "name": "criticality",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "4EDD7EEA80EA43EB",
+                  "name": "status",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "E0966C0A7BB84E4F",
+                  "name": "isOutOfService()",
+                  "visibility": "public"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "A7AD69F3EF3A484F",
+              "name": "RedundancyGroup",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "4C1A8027E6EE4B77",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "15A06709AC064CD7",
+                  "name": "name",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "6FFA76537A5842CF",
+                  "name": "type",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "205061BD84184BB7",
+                  "name": "requiredCount",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "F7A841DD453F4849",
+                  "name": "availableCount()",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLOperation",
+                  "_id": "FC30CB609E224D69",
+                  "name": "evaluate()",
+                  "visibility": "public"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "610FC788A20345CD",
+              "name": "WorkOrder",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "F4852B1F0F3046D6",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "21AF9F57BC2D4865",
+                  "name": "reference",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "6CD52CAB63E84EBA",
+                  "name": "type",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "B445CB5F0B5D4E76",
+                  "name": "priority",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "36487DB7D9CF485D",
+                  "name": "status",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "8AD64148A8464DDC",
+                  "name": "requiresOutage",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "AF538BCDB5F7429C",
+                  "name": "description",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "6F41DF94135B448D",
+                  "name": "canStart()",
+                  "visibility": "public"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "E7046C22B3214489",
+              "name": "Intervention",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "AF1E27AF8F264A14",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "214A838DD8894E05",
+                  "name": "startedAt",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "6BE01012517B4D24",
+                  "name": "endedAt",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "8A42D953E0C6468B",
+                  "name": "laborMinutes",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "AB559528DFDF4BEC",
+                  "name": "report",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "44A06D7A16D1401F",
+                  "name": "close()",
+                  "visibility": "public"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "51C6060CA38C4212",
+              "name": "FailureCode",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "CAE8304621AA4C26",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "C83E04F311DD4172",
+                  "name": "code",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "AD5EC17646ED4AA7",
+                  "name": "label",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "EC89C0978BC8455C",
+                  "name": "category",
+                  "visibility": "private"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "FB0F80227D294A90",
+              "name": "MaintenancePlan",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "F0EBD2B48053456B",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "7C2D970C8ADD409C",
+                  "name": "periodDays",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "524EC491246D4FD3",
+                  "name": "nextDueAt",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "E56CE4ACF8F741D4",
+                  "name": "active",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "CE9FEE76EC35403D",
+                  "name": "generateWorkOrder()",
+                  "visibility": "public"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "7FBE78D0BA514AEC",
+              "name": "SparePart",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "38C8700C3F924192",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "F8ECD2900D0C48B4",
+                  "name": "sku",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "01DB15C16B6C4690",
+                  "name": "name",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "78923FC2B8FE4D63",
+                  "name": "quantity",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "BE05B1D0A0264556",
+                  "name": "minThreshold",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "320B46C8BA8843AC",
+                  "name": "unitCost",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "1D05BA052DA14286",
+                  "name": "isBelowThreshold()",
+                  "visibility": "public"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "57E762278A4442B4",
+              "name": "StockMovement",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "7C2AC08A77EA4CF8",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "6FBFBAF79C944937",
+                  "name": "quantity",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "7F29037B07FB4956",
+                  "name": "type",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "1AE39D5BEACC4B84",
+                  "name": "movedAt",
+                  "visibility": "private"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "C18F97D58F364E7F",
+              "name": "RedundancyOverride",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "03D3AAE9EE2848B4",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "08317939BFFD458A",
+                  "name": "reason",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "A9F6A9D9346D4893",
+                  "name": "grantedAt",
+                  "visibility": "private"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "469135829BF242B0",
+              "name": "Document",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "3729EC73A4084C51",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "A139E655A5B44AF2",
+                  "name": "title",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "D2CBFECBF14F48D8",
+                  "name": "fileName",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "4F7ADEBCCB41477A",
+                  "name": "mimeType",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "6FCFC0E9E509432E",
+                  "name": "equipmentModel",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "AB7EA29140F545D4",
+                  "name": "ingestedAt",
+                  "visibility": "private"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "3E9C7104B3CB4BE6",
+              "name": "ChatSession",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "878D59939F5D400C",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "B9FF88F56A744B27",
+                  "name": "startedAt",
+                  "visibility": "private"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "A59075690A214780",
+              "name": "ChatMessage",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "A1B5D4CC07B54687",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "0007A57A272242A1",
+                  "name": "role",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "8F083444DB654B14",
+                  "name": "content",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "1B8D3481838941A6",
+                  "name": "sourcesJson",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "6C30695791914C94",
+                  "name": "useful",
+                  "visibility": "private"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "2755A898214A4E8D",
+              "name": "AuditLog",
+              "ownedElements": [],
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "B66921C834BB4535",
+                  "name": "id",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "DC4F47AD00774550",
+                  "name": "action",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "E6124F2E9CBD495E",
+                  "name": "entityType",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "91BB620F8E9043FE",
+                  "name": "entityId",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "5E16C587E31D4AD0",
+                  "name": "details",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "0048651DDCE54B14",
+                  "name": "createdAt",
+                  "visibility": "private"
+                }
+              ]
+            },
+            {
+              "_type": "UMLClassDiagram",
+              "_id": "7B1686B1626C45A6",
+              "name": "CL01_Domaine",
+              "ownedViews": []
+            },
+            {
+              "_type": "UMLClassDiagram",
+              "_id": "920230B921304591",
+              "name": "CL02_Packages",
+              "ownedViews": []
+            }
+          ]
+        },
+        {
+          "_type": "UMLModel",
+          "_id": "E8C89A08ED714448",
+          "name": "03_Sequences",
+          "ownedElements": [
+            {
+              "_type": "UMLCollaboration",
+              "_id": "92BC3BB48C6D4A81",
+              "name": "SEQ_BN_01_Authentification",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "D05580BF40744A5E",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "8A049C393FBD4BBC",
+                      "name": "SEQ_BN_01_Authentification",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "F2729C0643334C22",
+              "name": "SEQ_BN_02_DemarrerOT",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "C21BD590E79B4E09",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "30ACDDC7978E4670",
+                      "name": "SEQ_BN_02_DemarrerOT",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "5E30BF1315364A32",
+              "name": "SEQ_BN_03_Derogation",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "487A1FE953894067",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "8230F203B712409F",
+                      "name": "SEQ_BN_03_Derogation",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "DD1262AD7FFA4D1F",
+              "name": "SEQ_BN_04_Cloturer",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "C2A01E95662C454E",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "0B4AE311A5AC492B",
+                      "name": "SEQ_BN_04_Cloturer",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "3A478E8B8A534286",
+              "name": "SEQ_BN_05_Assistant",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "1E74BD5DE35F4A92",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "051E340A7261405F",
+                      "name": "SEQ_BN_05_Assistant",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "697974836ED24645",
+              "name": "SEQ_BN_06_Ingestion",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "5FD6F3043A0F4D8E",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "0CDD0A36341B4DDE",
+                      "name": "SEQ_BN_06_Ingestion",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "EAA5D5CA75B34E2C",
+              "name": "SEQ_BN_07_Dashboards",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "B9165AA15A5A4A34",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "42B506579ED14504",
+                      "name": "SEQ_BN_07_Dashboards",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "9C348986C1AA4AFE",
+              "name": "SEQ_BN_08_Preventif",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "86D02BEB65CD4445",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "2CCE90F982594B31",
+                      "name": "SEQ_BN_08_Preventif",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "F50CEA83D14A4B99",
+              "name": "SEQ_BB_01_DemarrerOT",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "858E43A377634C07",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "BAE2188C2013437F",
+                      "name": "SEQ_BB_01_DemarrerOT",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "54C8238F9C5247EE",
+              "name": "SEQ_BB_02_Assistant",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "74B98544C16B4F98",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "C4120C4DCA844578",
+                      "name": "SEQ_BB_02_Assistant",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "B8399EC3492543E1",
+              "name": "SEQ_BB_03_Ingestion",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "8FC06577F8824CDC",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "8F918989ADBB4F8C",
+                      "name": "SEQ_BB_03_Ingestion",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "F191A46150974D7E",
+              "name": "SEQ_BB_04_Cloturer",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "9AFA16689D534669",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "9FF2495EAAAD4B71",
+                      "name": "SEQ_BB_04_Cloturer",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "2F4D52F0CB474684",
+              "name": "SEQ_BB_05_Auth",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "27431DB450FF4371",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "948B13B6F45D4009",
+                      "name": "SEQ_BB_05_Auth",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "48473F814B2440CA",
+              "name": "SEQ_BB_06_Derogation",
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "A58DF88FDFA04B2A",
+                  "name": "Interaction1",
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSequenceDiagram",
+                      "_id": "B75FDD506595492E",
+                      "name": "SEQ_BB_06_Derogation",
+                      "ownedViews": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "_type": "UMLModel",
+          "_id": "FFE9E3606A41443A",
+          "name": "04_Activities",
+          "ownedElements": [
+            {
+              "_type": "UMLActivity",
+              "_id": "68E9F46A673B42E8",
+              "name": "ACT_01_CycleOT_Redondance",
+              "ownedElements": [
+                {
+                  "_type": "UMLActivityDiagram",
+                  "_id": "2173DCFD8E4E4780",
+                  "name": "ACT_01_CycleOT_Redondance",
+                  "ownedViews": []
+                }
+              ]
+            },
+            {
+              "_type": "UMLActivity",
+              "_id": "505CB7415445443E",
+              "name": "ACT_02_PipelineRAG",
+              "ownedElements": [
+                {
+                  "_type": "UMLActivityDiagram",
+                  "_id": "14CC0355895F4D3D",
+                  "name": "ACT_02_PipelineRAG",
+                  "ownedViews": []
+                }
+              ]
+            },
+            {
+              "_type": "UMLActivity",
+              "_id": "0856D5773B8842C2",
+              "name": "ACT_03_ChatRAG",
+              "ownedElements": [
+                {
+                  "_type": "UMLActivityDiagram",
+                  "_id": "CC1D93B356FB4972",
+                  "name": "ACT_03_ChatRAG",
+                  "ownedViews": []
+                }
+              ]
+            },
+            {
+              "_type": "UMLActivity",
+              "_id": "98B3A79AFF8F4F2D",
+              "name": "ACT_04_Derogation",
+              "ownedElements": [
+                {
+                  "_type": "UMLActivityDiagram",
+                  "_id": "C513FB33BD1A4770",
+                  "name": "ACT_04_Derogation",
+                  "ownedViews": []
+                }
+              ]
+            },
+            {
+              "_type": "UMLActivity",
+              "_id": "0DFB82F9354E4C81",
+              "name": "ACT_05_Cloture",
+              "ownedElements": [
+                {
+                  "_type": "UMLActivityDiagram",
+                  "_id": "FE7B042366324F39",
+                  "name": "ACT_05_Cloture",
+                  "ownedViews": []
+                }
+              ]
+            },
+            {
+              "_type": "UMLActivity",
+              "_id": "220DECA0561B4BE4",
+              "name": "ACT_06_Scenario_CRAH12",
+              "ownedElements": [
+                {
+                  "_type": "UMLActivityDiagram",
+                  "_id": "DB13DB2FED834AFD",
+                  "name": "ACT_06_Scenario_CRAH12",
+                  "ownedViews": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "author": "Salaheddine Merchich / Badreddine Oussaih",
+  "company": "EMSI",
+  "copyright": "PFA 2026-2027",
+  "version": "1.0"
+}

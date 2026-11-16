@@ -1,0 +1,103 @@
+@startuml SEQ_BB_01_DemarrerOT
+' Shared StarUML-like style for AtlasMaint
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #A80036
+skinparam BorderColor #A80036
+skinparam BackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFFCE0
+skinparam NoteBorderColor #A80036
+skinparam actorStyle stick
+skinparam packageStyle rectangle
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1.2
+skinparam maxMessageSize 220
+skinparam wrapWidth 200
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam usecase {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam class {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+  HeaderBackgroundColor #F5F0C8
+  AttributeFontColor #000000
+  AttributeFontSize 11
+}
+skinparam entity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam interface {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam component {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam participant {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activityDiamond {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam partition {
+  BackgroundColor #F8F8F8
+  BorderColor #A80036
+}
+skinparam state {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+
+title SEQ-BB-01 - Démarrer une intervention (boîte blanche)
+
+actor Technicien
+participant "WorkOrder\nController" as C
+participant "WorkOrder\nService" as S
+participant "Redundancy\nGuardService" as R
+participant "Audit\nService" as A
+database "PostgreSQL" as DB
+
+Technicien -> C : POST /work-orders/{id}/start
+activate C
+C -> S : start(id, user)
+activate S
+S -> DB : load WorkOrder + Equipment + Group
+DB --> S : agrégats
+S -> R : evaluate(group, equipmentId)
+activate R
+R -> DB : count available in group
+DB --> R : availableCount
+R --> S : Verdict (GREEN|ORANGE|RED)
+deactivate R
+
+alt RED sans dérogation
+  S --> C : 409 Conflict
+  C --> Technicien : Démarrage bloqué
+else GREEN ou ORANGE ou dérogation
+  S -> DB : status=IN_PROGRESS, equipment OUT_OF_SERVICE
+  S -> A : log(START, verdict)
+  activate A
+  A -> DB : insert audit_logs
+  deactivate A
+  S --> C : Intervention démarrée
+  C --> Technicien : 200 OK + verdict
+end
+deactivate S
+deactivate C
+@enduml

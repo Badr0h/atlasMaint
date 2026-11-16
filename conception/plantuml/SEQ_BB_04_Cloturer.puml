@@ -1,0 +1,94 @@
+@startuml SEQ_BB_04_Cloturer
+' Shared StarUML-like style for AtlasMaint
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #A80036
+skinparam BorderColor #A80036
+skinparam BackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFFCE0
+skinparam NoteBorderColor #A80036
+skinparam actorStyle stick
+skinparam packageStyle rectangle
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1.2
+skinparam maxMessageSize 220
+skinparam wrapWidth 200
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam usecase {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam class {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+  HeaderBackgroundColor #F5F0C8
+  AttributeFontColor #000000
+  AttributeFontSize 11
+}
+skinparam entity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam interface {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam component {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam participant {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activityDiamond {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam partition {
+  BackgroundColor #F8F8F8
+  BorderColor #A80036
+}
+skinparam state {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+
+title SEQ-BB-04 - Clôturer une intervention (boîte blanche)
+
+actor Technicien
+participant "WorkOrder\nController" as C
+participant "WorkOrder\nService" as S
+participant "Stock\nService" as St
+participant "Audit\nService" as A
+database "PostgreSQL" as DB
+
+Technicien -> C : POST /work-orders/{id}/complete
+activate C
+C -> S : complete(id, report, failureCode, parts)
+activate S
+S -> St : consume(parts, interventionId)
+activate St
+St -> DB : check quantity / insert stock_movements
+St --> S : OK
+deactivate St
+S -> DB : update intervention + OT COMPLETED\n+ equipment OPERATIONAL
+S -> A : log(CLOSE)
+activate A
+A -> DB : insert audit_logs
+deactivate A
+S --> C : ClosedWorkOrder
+C --> Technicien : 200 OK
+deactivate S
+deactivate C
+@enduml

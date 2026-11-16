@@ -1,0 +1,98 @@
+@startuml SEQ_BB_03_Ingestion
+' Shared StarUML-like style for AtlasMaint
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #A80036
+skinparam BorderColor #A80036
+skinparam BackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFFCE0
+skinparam NoteBorderColor #A80036
+skinparam actorStyle stick
+skinparam packageStyle rectangle
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1.2
+skinparam maxMessageSize 220
+skinparam wrapWidth 200
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam usecase {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam class {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+  HeaderBackgroundColor #F5F0C8
+  AttributeFontColor #000000
+  AttributeFontSize 11
+}
+skinparam entity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam interface {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam component {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam participant {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activityDiamond {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam partition {
+  BackgroundColor #F8F8F8
+  BorderColor #A80036
+}
+skinparam state {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+
+title SEQ-BB-03 - Ingérer un document (boîte blanche)
+
+actor Administrateur
+participant "Document\nController" as C
+participant "Document\nIngestionService" as S
+participant "Document\nReader" as R
+participant "Embedding\nModel" as E
+participant "PgVector\nStore" as V
+database "PostgreSQL" as DB
+
+Administrateur -> C : POST /documents (file, model)
+activate C
+C -> S : ingest(file, model)
+activate S
+S -> R : extract(file)
+activate R
+R --> S : Document + pages
+deactivate R
+S -> S : TokenTextSplitter.split(...)
+S -> E : embed(chunks)
+activate E
+E --> S : vecteurs 1024d
+deactivate E
+S -> V : add(chunks, metadata)
+activate V
+V -> DB : INSERT vector_store / documents
+deactivate V
+S --> C : DocumentResponse
+C --> Administrateur : 201 Created
+deactivate S
+deactivate C
+@enduml

@@ -1,0 +1,95 @@
+@startuml UC03_ModuleB_RAG
+' Shared StarUML-like style for AtlasMaint
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #A80036
+skinparam BorderColor #A80036
+skinparam BackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFFCE0
+skinparam NoteBorderColor #A80036
+skinparam actorStyle stick
+skinparam packageStyle rectangle
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1.2
+skinparam maxMessageSize 220
+skinparam wrapWidth 200
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam usecase {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam class {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+  HeaderBackgroundColor #F5F0C8
+  AttributeFontColor #000000
+  AttributeFontSize 11
+}
+skinparam entity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam interface {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam component {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam participant {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activityDiamond {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam partition {
+  BackgroundColor #F8F8F8
+  BorderColor #A80036
+}
+skinparam state {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+
+title UC03 - Module B : Assistant IA (RAG local)
+left to right direction
+
+actor "Technicien" as Tech
+actor "Responsable\nmaintenance" as Resp
+actor "Administrateur" as Admin
+
+rectangle "Module B - RAG local" {
+  usecase "Ingérer un document" as UC1
+  usecase "Interroger l'assistant" as UC2
+  usecase "Obtenir une réponse citée" as UC3
+  usecase "Recevoir un refus motivé" as UC4
+  usecase "Filtrer par équipement" as UC5
+  usecase "Suggérer une cause probable" as UC6
+  usecase "Réinjecter un rapport" as UC7
+  usecase "Évaluer le RAG" as UC8
+}
+
+Tech --> UC2
+Resp --> UC2
+Resp --> UC6
+Admin --> UC1
+Admin --> UC8
+
+UC2 ..> UC5 : <<include>>
+UC2 ..> UC3 : <<extend>>\npassage trouvé
+UC2 ..> UC4 : <<extend>>\nseuil non atteint
+UC7 ..> UC1 : <<include>>
+@enduml

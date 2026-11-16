@@ -1,0 +1,109 @@
+@startuml UC01_Global
+' Shared StarUML-like style for AtlasMaint
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #A80036
+skinparam BorderColor #A80036
+skinparam BackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFFCE0
+skinparam NoteBorderColor #A80036
+skinparam actorStyle stick
+skinparam packageStyle rectangle
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1.2
+skinparam maxMessageSize 220
+skinparam wrapWidth 200
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam usecase {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam class {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+  HeaderBackgroundColor #F5F0C8
+  AttributeFontColor #000000
+  AttributeFontSize 11
+}
+skinparam entity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam interface {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam component {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam participant {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activityDiamond {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam partition {
+  BackgroundColor #F8F8F8
+  BorderColor #A80036
+}
+skinparam state {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+
+title UC01 - Diagramme de cas d'utilisation global
+left to right direction
+
+actor "Technicien" as Tech
+actor "Responsable\nmaintenance" as Resp
+actor "Administrateur" as Admin
+actor "Direction" as Dir
+
+rectangle "AtlasMaint" {
+  usecase "S'authentifier" as UC_Auth
+  usecase "Gérer le patrimoine" as UC_Pat
+  usecase "Gérer les ordres de travail" as UC_OT
+  usecase "Contrôler la redondance" as UC_Red
+  usecase "Gérer le stock" as UC_Stock
+  usecase "Interroger l'assistant IA" as UC_IA
+  usecase "Gérer le corpus documentaire" as UC_Doc
+  usecase "Consulter les dashboards" as UC_BI
+}
+
+Tech --> UC_Auth
+Tech --> UC_OT
+Tech --> UC_Stock
+Tech --> UC_IA
+
+Resp --> UC_Auth
+Resp --> UC_Pat
+Resp --> UC_OT
+Resp --> UC_Red
+Resp --> UC_Stock
+Resp --> UC_IA
+Resp --> UC_BI
+
+Admin --> UC_Auth
+Admin --> UC_Pat
+Admin --> UC_Doc
+Admin --> UC_Red
+
+Dir --> UC_Auth
+Dir --> UC_BI
+
+UC_OT ..> UC_Red : <<include>>
+UC_IA ..> UC_Auth : <<include>>
+@enduml

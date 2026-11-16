@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:atlasmaint;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: true
+    locations: classpath:db/test-migration
+
+atlasmaint:
+  jwt:
+    secret: test-secret-key-at-least-32-characters-long
+    expiration-ms: 3600000
+  cors:
+    allowed-origins: http://localhost:3000,http://localhost:5173

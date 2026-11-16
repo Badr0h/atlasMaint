@@ -1,0 +1,225 @@
+@startuml CL01_Domaine
+' Shared StarUML-like style for AtlasMaint
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #A80036
+skinparam BorderColor #A80036
+skinparam BackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFFCE0
+skinparam NoteBorderColor #A80036
+skinparam actorStyle stick
+skinparam packageStyle rectangle
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1.2
+skinparam maxMessageSize 220
+skinparam wrapWidth 200
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam usecase {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam class {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+  HeaderBackgroundColor #F5F0C8
+  AttributeFontColor #000000
+  AttributeFontSize 11
+}
+skinparam entity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam interface {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam component {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam participant {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activityDiamond {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam partition {
+  BackgroundColor #F8F8F8
+  BorderColor #A80036
+}
+skinparam state {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+
+title CL01 - Diagramme de classes (domaine métier)
+
+class User {
+  -id: Long
+  -email: String
+  -passwordHash: String
+  -fullName: String
+  -active: boolean
+  --
+  +hasRole(): boolean
+}
+
+class Role {
+  -id: Long
+  -code: String
+  -label: String
+}
+
+class Site {
+  -id: Long
+  -name: String
+  -code: String
+}
+
+class Equipment {
+  -id: Long
+  -code: String
+  -name: String
+  -manufacturer: String
+  -model: String
+  -criticality: String
+  -status: String
+  --
+  +isOutOfService(): boolean
+}
+
+class RedundancyGroup {
+  -id: Long
+  -name: String
+  -type: String
+  -requiredCount: int
+  --
+  +availableCount(): int
+  +evaluate(): String
+}
+
+class WorkOrder {
+  -id: Long
+  -reference: String
+  -type: String
+  -priority: String
+  -status: String
+  -requiresOutage: boolean
+  -description: String
+  -createdAt: Date
+  --
+  +canStart(): boolean
+}
+
+class Intervention {
+  -id: Long
+  -startedAt: Date
+  -endedAt: Date
+  -laborMinutes: int
+  -report: String
+  --
+  +close(): void
+}
+
+class FailureCode {
+  -id: Long
+  -code: String
+  -label: String
+  -category: String
+}
+
+class MaintenancePlan {
+  -id: Long
+  -periodDays: int
+  -nextDueAt: Date
+  -active: boolean
+  --
+  +generateWorkOrder(): WorkOrder
+}
+
+class SparePart {
+  -id: Long
+  -sku: String
+  -name: String
+  -quantity: int
+  -minThreshold: int
+  -unitCost: Decimal
+  --
+  +isBelowThreshold(): boolean
+}
+
+class StockMovement {
+  -id: Long
+  -quantity: int
+  -type: String
+  -movedAt: Date
+}
+
+class RedundancyOverride {
+  -id: Long
+  -reason: String
+  -grantedAt: Date
+}
+
+class Document {
+  -id: Long
+  -title: String
+  -fileName: String
+  -mimeType: String
+  -equipmentModel: String
+  -ingestedAt: Date
+}
+
+class ChatSession {
+  -id: Long
+  -startedAt: Date
+}
+
+class ChatMessage {
+  -id: Long
+  -role: String
+  -content: String
+  -sourcesJson: String
+  -useful: Boolean
+}
+
+class AuditLog {
+  -id: Long
+  -action: String
+  -entityType: String
+  -entityId: Long
+  -details: String
+  -createdAt: Date
+}
+
+User "1" -- "*" Role : roles
+Site "1" *-- "*" Equipment
+Equipment "*" --> "0..1" Equipment : parent
+Equipment "*" --> "0..1" RedundancyGroup
+User "1" --> "*" WorkOrder : assignee
+Equipment "1" --> "*" WorkOrder
+WorkOrder "1" *-- "0..1" Intervention
+Intervention "*" --> "0..1" FailureCode
+Intervention "1" --> "*" StockMovement
+SparePart "1" --> "*" StockMovement
+MaintenancePlan "*" --> "1" Equipment
+WorkOrder "0..1" --> "0..1" RedundancyOverride
+RedundancyOverride "*" --> "1" User : grantedBy
+Document "*" --> "0..1" Equipment
+User "1" --> "*" ChatSession
+ChatSession "1" *-- "*" ChatMessage
+ChatSession "*" --> "0..1" WorkOrder : context
+User "1" --> "*" AuditLog
+@enduml

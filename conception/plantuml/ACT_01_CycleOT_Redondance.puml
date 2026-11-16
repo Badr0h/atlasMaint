@@ -1,0 +1,107 @@
+@startuml ACT_01_CycleOT_Redondance
+' Shared StarUML-like style for AtlasMaint
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #A80036
+skinparam BorderColor #A80036
+skinparam BackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFFCE0
+skinparam NoteBorderColor #A80036
+skinparam actorStyle stick
+skinparam packageStyle rectangle
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1.2
+skinparam maxMessageSize 220
+skinparam wrapWidth 200
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam usecase {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam class {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+  HeaderBackgroundColor #F5F0C8
+  AttributeFontColor #000000
+  AttributeFontSize 11
+}
+skinparam entity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam interface {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam component {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam participant {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activityDiamond {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam partition {
+  BackgroundColor #F8F8F8
+  BorderColor #A80036
+}
+skinparam state {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+
+title ACT01 - Cycle de vie d'un ordre de travail avec garde-fou
+
+|Responsable|
+start
+:Créer / affecter l'OT;
+|Technicien|
+:Ouvrir l'OT assigné;
+:Demander le démarrage;
+
+|Système|
+:Contrôler la redondance;
+
+if (Verdict ?) then (VERT)
+  :Démarrer l'intervention;
+elseif (ORANGE) then
+  :Afficher avertissement;
+  :Tracer l'audit;
+  :Démarrer l'intervention;
+else (ROUGE)
+  :Bloquer le démarrage;
+  |Responsable|
+  if (Dérogation ?) then (oui)
+    :Saisir le motif;
+    |Système|
+    :Enregistrer dérogation + audit;
+    :Démarrer l'intervention;
+  else (non)
+    stop
+  endif
+endif
+
+|Technicien|
+:Réaliser l'intervention;
+:Saisir rapport, code panne, pièces;
+
+|Système|
+:Mettre à jour stock et OT;
+:Libérer l'équipement;
+:Journaliser la clôture;
+stop
+@enduml

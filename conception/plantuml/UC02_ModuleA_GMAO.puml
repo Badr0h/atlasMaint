@@ -1,0 +1,110 @@
+@startuml UC02_ModuleA_GMAO
+' Shared StarUML-like style for AtlasMaint
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #A80036
+skinparam BorderColor #A80036
+skinparam BackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFFCE0
+skinparam NoteBorderColor #A80036
+skinparam actorStyle stick
+skinparam packageStyle rectangle
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1.2
+skinparam maxMessageSize 220
+skinparam wrapWidth 200
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #A80036
+}
+skinparam usecase {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam class {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+  HeaderBackgroundColor #F5F0C8
+  AttributeFontColor #000000
+  AttributeFontSize 11
+}
+skinparam entity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam interface {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam component {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam participant {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activity {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam activityDiamond {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+skinparam partition {
+  BackgroundColor #F8F8F8
+  BorderColor #A80036
+}
+skinparam state {
+  BackgroundColor #FFFFCE
+  BorderColor #A80036
+}
+
+title UC02 - Module A : GMAO et garde-fou de redondance
+left to right direction
+
+actor "Technicien" as Tech
+actor "Responsable\nmaintenance" as Resp
+actor "Administrateur" as Admin
+
+rectangle "Module A - GMAO" {
+  usecase "Consulter le patrimoine" as UC1
+  usecase "Créer un ordre de travail" as UC2
+  usecase "Affecter un ordre de travail" as UC3
+  usecase "Démarrer une intervention" as UC4
+  usecase "Contrôler la redondance" as UC5
+  usecase "Accorder une dérogation" as UC6
+  usecase "Clôturer une intervention" as UC7
+  usecase "Consommer des pièces" as UC8
+  usecase "Gérer les plans préventifs" as UC9
+  usecase "Consulter le journal d'audit" as UC10
+  usecase "Détecter un conflit de planification" as UC11
+}
+
+Tech --> UC1
+Tech --> UC4
+Tech --> UC7
+Tech --> UC8
+
+Resp --> UC1
+Resp --> UC2
+Resp --> UC3
+Resp --> UC5
+Resp --> UC6
+Resp --> UC9
+Resp --> UC10
+Resp --> UC11
+
+Admin --> UC1
+Admin --> UC5
+Admin --> UC10
+
+UC4 ..> UC5 : <<include>>
+UC5 <.. UC6 : <<extend>>\nverdict rouge
+UC7 ..> UC8 : <<include>>
+UC9 ..> UC2 : <<include>>
+@enduml
