@@ -41,6 +41,7 @@ actor "Direction" as Dir
 
 rectangle "AtlasMaint" {
   usecase "S'authentifier" as UC_Auth
+  usecase "Gérer les utilisateurs" as UC_Users
   usecase "Gérer le patrimoine" as UC_Pat
   usecase "Gérer les ordres de travail" as UC_OT
   usecase "Contrôler la redondance" as UC_Red
@@ -51,6 +52,7 @@ rectangle "AtlasMaint" {
 }
 
 Tech --> UC_Auth
+Tech --> UC_Pat
 Tech --> UC_OT
 Tech --> UC_Stock
 Tech --> UC_IA
@@ -64,15 +66,22 @@ Resp --> UC_IA
 Resp --> UC_BI
 
 Admin --> UC_Auth
+Admin --> UC_Users
 Admin --> UC_Pat
-Admin --> UC_Doc
+Admin --> UC_OT
 Admin --> UC_Red
+Admin --> UC_Doc
+Admin --> UC_IA
+Admin --> UC_BI
 
 Dir --> UC_Auth
 Dir --> UC_BI
 
 UC_OT ..> UC_Red : <<include>>
+UC_OT ..> UC_Auth : <<include>>
 UC_IA ..> UC_Auth : <<include>>
+UC_BI ..> UC_Auth : <<include>>
+UC_Users ..> UC_Auth : <<include>>
 """,
 )
 
@@ -88,6 +97,7 @@ actor "Administrateur" as Admin
 
 rectangle "Module A - GMAO" {
   usecase "Consulter le patrimoine" as UC1
+  usecase "Configurer équipements\net groupes de redondance" as UC1b
   usecase "Créer un ordre de travail" as UC2
   usecase "Affecter un ordre de travail" as UC3
   usecase "Démarrer une intervention" as UC4
@@ -108,15 +118,26 @@ Tech --> UC8
 Resp --> UC1
 Resp --> UC2
 Resp --> UC3
+Resp --> UC4
 Resp --> UC5
 Resp --> UC6
+Resp --> UC7
+Resp --> UC8
 Resp --> UC9
 Resp --> UC10
 Resp --> UC11
 
 Admin --> UC1
+Admin --> UC1b
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
 Admin --> UC5
+Admin --> UC7
+Admin --> UC8
+Admin --> UC9
 Admin --> UC10
+Admin --> UC11
 
 UC4 ..> UC5 : <<include>>
 UC5 <.. UC6 : <<extend>>\nverdict rouge
@@ -147,14 +168,18 @@ rectangle "Module B - RAG local" {
 }
 
 Tech --> UC2
+Tech --> UC6
+
 Resp --> UC2
 Resp --> UC6
+
 Admin --> UC1
+Admin --> UC2
 Admin --> UC8
 
 UC2 ..> UC5 : <<include>>
-UC2 ..> UC3 : <<extend>>\npassage trouvé
-UC2 ..> UC4 : <<extend>>\nseuil non atteint
+UC2 <.. UC3 : <<extend>>\npassage trouvé
+UC2 <.. UC4 : <<extend>>\nseuil non atteint
 UC7 ..> UC1 : <<include>>
 """,
 )
@@ -166,6 +191,7 @@ title UC04 - Module C : Décisionnel Power BI
 left to right direction
 
 actor "Responsable\nmaintenance" as Resp
+actor "Administrateur" as Admin
 actor "Direction" as Dir
 actor "Power BI\nDesktop" as PBI <<system>>
 
@@ -182,6 +208,11 @@ Resp --> UC2
 Resp --> UC3
 Resp --> UC4
 Resp --> UC5
+
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
+Admin --> UC5
 
 Dir --> UC2
 Dir --> UC3
@@ -201,6 +232,8 @@ add(
     "CL01_Domaine",
     r"""
 title CL01 - Diagramme de classes (domaine métier)
+skinparam classAttributeIconSize 0
+hide circle
 
 class User {
   -id: Long
@@ -209,19 +242,25 @@ class User {
   -fullName: String
   -active: boolean
   --
-  +hasRole(): boolean
+  +hasRole(code: String): boolean
+  +activate(): void
+  +deactivate(): void
 }
 
 class Role {
   -id: Long
   -code: String
   -label: String
+  --
+  +getCode(): String
 }
 
 class Site {
   -id: Long
   -name: String
   -code: String
+  --
+  +addEquipment(e: Equipment): void
 }
 
 class Equipment {
@@ -234,6 +273,8 @@ class Equipment {
   -status: String
   --
   +isOutOfService(): boolean
+  +markOutOfService(): void
+  +markOperational(): void
 }
 
 class RedundancyGroup {
@@ -243,7 +284,7 @@ class RedundancyGroup {
   -requiredCount: int
   --
   +availableCount(): int
-  +evaluate(): String
+  +evaluate(target: Equipment): String
 }
 
 class WorkOrder {
@@ -256,7 +297,10 @@ class WorkOrder {
   -description: String
   -createdAt: Date
   --
+  +assign(user: User): void
   +canStart(): boolean
+  +start(): void
+  +complete(): void
 }
 
 class Intervention {
@@ -266,7 +310,8 @@ class Intervention {
   -laborMinutes: int
   -report: String
   --
-  +close(): void
+  +close(report: String, code: FailureCode): void
+  +addConsumption(m: StockMovement): void
 }
 
 class FailureCode {
@@ -274,6 +319,8 @@ class FailureCode {
   -code: String
   -label: String
   -category: String
+  --
+  +getLabel(): String
 }
 
 class MaintenancePlan {
@@ -282,7 +329,9 @@ class MaintenancePlan {
   -nextDueAt: Date
   -active: boolean
   --
+  +isDue(on: Date): boolean
   +generateWorkOrder(): WorkOrder
+  +advanceNextDue(): void
 }
 
 class SparePart {
@@ -294,6 +343,7 @@ class SparePart {
   -unitCost: Decimal
   --
   +isBelowThreshold(): boolean
+  +consume(qty: int): void
 }
 
 class StockMovement {
@@ -301,12 +351,16 @@ class StockMovement {
   -quantity: int
   -type: String
   -movedAt: Date
+  --
+  +isOutbound(): boolean
 }
 
 class RedundancyOverride {
   -id: Long
   -reason: String
   -grantedAt: Date
+  --
+  +isGranted(): boolean
 }
 
 class Document {
@@ -316,11 +370,15 @@ class Document {
   -mimeType: String
   -equipmentModel: String
   -ingestedAt: Date
+  --
+  +isIngested(): boolean
 }
 
 class ChatSession {
   -id: Long
   -startedAt: Date
+  --
+  +addMessage(m: ChatMessage): void
 }
 
 class ChatMessage {
@@ -329,6 +387,9 @@ class ChatMessage {
   -content: String
   -sourcesJson: String
   -useful: Boolean
+  --
+  +markUseful(value: boolean): void
+  +hasSources(): boolean
 }
 
 class AuditLog {
@@ -338,26 +399,30 @@ class AuditLog {
   -entityId: Long
   -details: String
   -createdAt: Date
+  --
+  +describe(): String
 }
 
-User "1" -- "*" Role : roles
-Site "1" *-- "*" Equipment
-Equipment "*" --> "0..1" Equipment : parent
-Equipment "*" --> "0..1" RedundancyGroup
-User "1" --> "*" WorkOrder : assignee
-Equipment "1" --> "*" WorkOrder
-WorkOrder "1" *-- "0..1" Intervention
-Intervention "*" --> "0..1" FailureCode
-Intervention "1" --> "*" StockMovement
-SparePart "1" --> "*" StockMovement
-MaintenancePlan "*" --> "1" Equipment
-WorkOrder "0..1" --> "0..1" RedundancyOverride
-RedundancyOverride "*" --> "1" User : grantedBy
-Document "*" --> "0..1" Equipment
-User "1" --> "*" ChatSession
-ChatSession "1" *-- "*" ChatMessage
-ChatSession "*" --> "0..1" WorkOrder : context
-User "1" --> "*" AuditLog
+' Association -- | Agrégation o-- | Composition *--
+
+User "*" -- "*" Role : possède
+Site "1" *-- "*" Equipment : composition
+Equipment "*" -- "0..1" Equipment : parent
+RedundancyGroup "1" o-- "*" Equipment : agrégation
+User "1" -- "*" WorkOrder : assignee
+Equipment "1" -- "*" WorkOrder : concerne
+WorkOrder "1" *-- "0..1" Intervention : composition
+Intervention "*" -- "0..1" FailureCode : classifiée par
+Intervention "1" *-- "*" StockMovement : composition
+SparePart "1" -- "*" StockMovement : mouvement de
+MaintenancePlan "*" -- "1" Equipment : planifie
+WorkOrder "1" *-- "0..1" RedundancyOverride : composition
+RedundancyOverride "*" -- "1" User : grantedBy
+Document "*" -- "0..1" Equipment : documente
+User "1" o-- "*" ChatSession : agrégation
+ChatSession "1" *-- "*" ChatMessage : composition
+ChatSession "*" -- "0..1" WorkOrder : contexte
+User "1" -- "*" AuditLog : trace
 """,
 )
 
@@ -365,6 +430,8 @@ add(
     "CL02_Packages",
     r"""
 title CL02 - Architecture logique (packages)
+skinparam classAttributeIconSize 0
+hide circle
 
 package "presentation" {
   class AuthController
@@ -374,6 +441,7 @@ package "presentation" {
   class StockController
   class RagController
   class DocumentController
+  class AdminController
 }
 
 package "application" {
@@ -385,9 +453,11 @@ package "application" {
   class RagChatService
   class DocumentIngestionService
   class AuditService
+  class UserAdminService
 }
 
 package "domain" {
+  class User
   class Equipment
   class WorkOrder
   class RedundancyGroup
@@ -403,10 +473,10 @@ package "infrastructure" {
   class FlywayMigrations
 }
 
-presentation --> application
-application --> domain
-application --> infrastructure
-infrastructure --> domain
+presentation ..> application : dépend
+application ..> domain : utilise
+application ..> infrastructure : utilise
+infrastructure ..> domain : persiste
 """,
 )
 
@@ -542,17 +612,17 @@ add(
     r"""
 title SEQ-BN-07 - Consulter les dashboards (boîte noire)
 
-actor Direction
+actor "Lecteur dashboard\n(Resp / Admin / Direction)" as Lecteur
 participant "Power BI\nDesktop" as PBI
 participant "AtlasMaint\n(PostgreSQL)" as DB
 
-Direction -> PBI : Ouvrir le fichier .pbix
+Lecteur -> PBI : Ouvrir le fichier .pbix
 activate PBI
 PBI -> DB : Actualiser via vues SQL (lecture seule)
 activate DB
 DB --> PBI : Faits + dimensions
 deactivate DB
-PBI --> Direction : MTBF, MTTR, coûts,\nheures en redondance dégradée
+PBI --> Lecteur : MTBF, MTTR, coûts,\nheures en redondance dégradée
 deactivate PBI
 """,
 )
@@ -1038,6 +1108,12 @@ SECTIONS = [
         """
 <p>Ce dossier de conception UML décrit AtlasMaint avant la réalisation. Il couvre les cas d'utilisation, le modèle de classes, les diagrammes de séquence en <b>boîte noire</b> (système vu comme un tout) et en <b>boîte blanche</b> (objets internes), ainsi que les diagrammes d'activité métier.</p>
 <p>Les diagrammes sont générés au format PlantUML avec une charte visuelle proche de StarUML (fond crème, bordures #A80036). Le projet StarUML <code>AtlasMaint.mdj</code> et les sources <code>.puml</code> sont fournis pour édition dans StarUML.</p>
+<table class="recap"><thead><tr><th>Rôle</th><th>Périmètre</th></tr></thead><tbody>
+<tr><td>Technicien</td><td>Exécution terrain : démarrer/clôturer OT, stock, assistant IA</td></tr>
+<tr><td>Responsable maintenance</td><td>Planification + exécution OT, seule dérogation, préventif, stock, audit, dashboards, assistant</td></tr>
+<tr><td>Administrateur</td><td>Users/rôles, config patrimoine, corpus RAG, OT (sauf dérogation), audit, assistant, dashboards</td></tr>
+<tr><td>Direction</td><td>Dashboards uniquement (lecture seule)</td></tr>
+</tbody></table>
 """,
     ),
     (
@@ -1048,7 +1124,7 @@ SECTIONS = [
             ("UC03_ModuleB_RAG", "Figure 3 - Module B : Assistant RAG local"),
             ("UC04_ModuleC_BI", "Figure 4 - Module C : Décisionnel"),
         ],
-        None,
+        "<p><b>include</b> = comportement toujours inclus ; <b>extend</b> = comportement optionnel (ex. dérogation si verdict rouge, réponse citée ou refus selon le score RAG).</p>",
     ),
     (
         "3. Diagrammes de classes",
@@ -1056,7 +1132,7 @@ SECTIONS = [
             ("CL01_Domaine", "Figure 5 - Modèle de domaine"),
             ("CL02_Packages", "Figure 6 - Packages / architecture logique"),
         ],
-        None,
+        """<p>Sur CL01 : <b>-</b> attribut privé, <b>+</b> méthode publique. Relations : <b>association</b> (—), <b>agrégation</b> (◇), <b>composition</b> (◆). Exemples : Site compose Equipment ; RedundancyGroup agrège Equipment ; WorkOrder compose Intervention et RedundancyOverride.</p>""",
     ),
     (
         "4. Diagrammes de séquence — boîte noire",

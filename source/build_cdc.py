@@ -1,4 +1,4 @@
-"""Génère Cahier_des_charges_AtlasMaint_v6.pdf à partir de cdc_template.html.
+"""Génère Cahier_des_charges_AtlasMaint.pdf à partir de cdc_template.html.
 
 Usage : python build_cdc.py
 """
@@ -14,8 +14,8 @@ from PyPDF2 import PdfReader
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 TEMPLATE = HERE / "cdc_template.html"
-HTML_OUT = HERE / "Cahier_des_charges_AtlasMaint_v6.html"
-PDF_OUT = ROOT / "Cahier_des_charges_AtlasMaint_v6.pdf"
+HTML_OUT = HERE / "Cahier_des_charges_AtlasMaint.html"
+PDF_OUT = ROOT / "Cahier_des_charges_AtlasMaint.pdf"
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 WEEKS = 8
@@ -78,7 +78,7 @@ def gantt_html() -> str:
         '<table class="gantt"><thead><tr><th>Activité</th>' + head + "</tr></thead><tbody>"
         + "".join(rows)
         + "</tbody></table>"
-        + '<div class="caption" style="margin-bottom:2px">Figure 1 - Diagramme de Gantt du projet (S1 à S8)</div>'
+        + '<div class="caption" style="margin-bottom:2px">Figure 2 - Diagramme de Gantt du projet (S1 à S8)</div>'
     )
 
 

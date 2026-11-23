@@ -66,16 +66,16 @@ skinparam state {
 
 title SEQ-BN-07 - Consulter les dashboards (boîte noire)
 
-actor Direction
+actor "Lecteur dashboard\n(Resp / Admin / Direction)" as Lecteur
 participant "Power BI\nDesktop" as PBI
 participant "AtlasMaint\n(PostgreSQL)" as DB
 
-Direction -> PBI : Ouvrir le fichier .pbix
+Lecteur -> PBI : Ouvrir le fichier .pbix
 activate PBI
 PBI -> DB : Actualiser via vues SQL (lecture seule)
 activate DB
 DB --> PBI : Faits + dimensions
 deactivate DB
-PBI --> Direction : MTBF, MTTR, coûts,\nheures en redondance dégradée
+PBI --> Lecteur : MTBF, MTTR, coûts,\nheures en redondance dégradée
 deactivate PBI
 @enduml

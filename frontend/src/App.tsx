@@ -3,9 +3,13 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './layout/AppShell';
+import { AdminPage } from './pages/AdminPage';
+import { AssistantPage } from './pages/AssistantPage';
+import { DashboardsPage } from './pages/DashboardsPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
+import { PatrimoinePage } from './pages/PatrimoinePage';
+import { WorkOrdersPage } from './pages/WorkOrdersPage';
 import { theme } from './theme';
 
 export default function App() {
@@ -19,51 +23,11 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AppShell />}>
                 <Route index element={<HomePage />} />
-                <Route
-                  path="patrimoine"
-                  element={
-                    <PlaceholderPage
-                      title="Patrimoine"
-                      description="Hiérarchie site / zone / équipement / composant et groupes de redondance."
-                    />
-                  }
-                />
-                <Route
-                  path="ordres"
-                  element={
-                    <PlaceholderPage
-                      title="Ordres de travail"
-                      description="Cycle de vie des OT, démarrage avec contrôle de redondance, clôture."
-                    />
-                  }
-                />
-                <Route
-                  path="assistant"
-                  element={
-                    <PlaceholderPage
-                      title="Assistant IA"
-                      description="Chat RAG local (Ollama) avec citations et refus motivé."
-                    />
-                  }
-                />
-                <Route
-                  path="dashboards"
-                  element={
-                    <PlaceholderPage
-                      title="Dashboards"
-                      description="Indicateurs MTBF / MTTR et heures de redondance dégradée (Power BI)."
-                    />
-                  }
-                />
-                <Route
-                  path="admin"
-                  element={
-                    <PlaceholderPage
-                      title="Administration"
-                      description="Utilisateurs, rôles, corpus documentaire et paramétrage."
-                    />
-                  }
-                />
+                <Route path="patrimoine" element={<PatrimoinePage />} />
+                <Route path="ordres" element={<WorkOrdersPage />} />
+                <Route path="assistant" element={<AssistantPage />} />
+                <Route path="dashboards" element={<DashboardsPage />} />
+                <Route path="admin" element={<AdminPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

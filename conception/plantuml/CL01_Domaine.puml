@@ -65,6 +65,8 @@ skinparam state {
 }
 
 title CL01 - Diagramme de classes (domaine métier)
+skinparam classAttributeIconSize 0
+hide circle
 
 class User {
   -id: Long
@@ -73,19 +75,25 @@ class User {
   -fullName: String
   -active: boolean
   --
-  +hasRole(): boolean
+  +hasRole(code: String): boolean
+  +activate(): void
+  +deactivate(): void
 }
 
 class Role {
   -id: Long
   -code: String
   -label: String
+  --
+  +getCode(): String
 }
 
 class Site {
   -id: Long
   -name: String
   -code: String
+  --
+  +addEquipment(e: Equipment): void
 }
 
 class Equipment {
@@ -98,6 +106,8 @@ class Equipment {
   -status: String
   --
   +isOutOfService(): boolean
+  +markOutOfService(): void
+  +markOperational(): void
 }
 
 class RedundancyGroup {
@@ -107,7 +117,7 @@ class RedundancyGroup {
   -requiredCount: int
   --
   +availableCount(): int
-  +evaluate(): String
+  +evaluate(target: Equipment): String
 }
 
 class WorkOrder {
@@ -120,7 +130,10 @@ class WorkOrder {
   -description: String
   -createdAt: Date
   --
+  +assign(user: User): void
   +canStart(): boolean
+  +start(): void
+  +complete(): void
 }
 
 class Intervention {
@@ -130,7 +143,8 @@ class Intervention {
   -laborMinutes: int
   -report: String
   --
-  +close(): void
+  +close(report: String, code: FailureCode): void
+  +addConsumption(m: StockMovement): void
 }
 
 class FailureCode {
@@ -138,6 +152,8 @@ class FailureCode {
   -code: String
   -label: String
   -category: String
+  --
+  +getLabel(): String
 }
 
 class MaintenancePlan {
@@ -146,7 +162,9 @@ class MaintenancePlan {
   -nextDueAt: Date
   -active: boolean
   --
+  +isDue(on: Date): boolean
   +generateWorkOrder(): WorkOrder
+  +advanceNextDue(): void
 }
 
 class SparePart {
@@ -158,6 +176,7 @@ class SparePart {
   -unitCost: Decimal
   --
   +isBelowThreshold(): boolean
+  +consume(qty: int): void
 }
 
 class StockMovement {
@@ -165,12 +184,16 @@ class StockMovement {
   -quantity: int
   -type: String
   -movedAt: Date
+  --
+  +isOutbound(): boolean
 }
 
 class RedundancyOverride {
   -id: Long
   -reason: String
   -grantedAt: Date
+  --
+  +isGranted(): boolean
 }
 
 class Document {
@@ -180,11 +203,15 @@ class Document {
   -mimeType: String
   -equipmentModel: String
   -ingestedAt: Date
+  --
+  +isIngested(): boolean
 }
 
 class ChatSession {
   -id: Long
   -startedAt: Date
+  --
+  +addMessage(m: ChatMessage): void
 }
 
 class ChatMessage {
@@ -193,6 +220,9 @@ class ChatMessage {
   -content: String
   -sourcesJson: String
   -useful: Boolean
+  --
+  +markUseful(value: boolean): void
+  +hasSources(): boolean
 }
 
 class AuditLog {
@@ -202,24 +232,28 @@ class AuditLog {
   -entityId: Long
   -details: String
   -createdAt: Date
+  --
+  +describe(): String
 }
 
-User "1" -- "*" Role : roles
-Site "1" *-- "*" Equipment
-Equipment "*" --> "0..1" Equipment : parent
-Equipment "*" --> "0..1" RedundancyGroup
-User "1" --> "*" WorkOrder : assignee
-Equipment "1" --> "*" WorkOrder
-WorkOrder "1" *-- "0..1" Intervention
-Intervention "*" --> "0..1" FailureCode
-Intervention "1" --> "*" StockMovement
-SparePart "1" --> "*" StockMovement
-MaintenancePlan "*" --> "1" Equipment
-WorkOrder "0..1" --> "0..1" RedundancyOverride
-RedundancyOverride "*" --> "1" User : grantedBy
-Document "*" --> "0..1" Equipment
-User "1" --> "*" ChatSession
-ChatSession "1" *-- "*" ChatMessage
-ChatSession "*" --> "0..1" WorkOrder : context
-User "1" --> "*" AuditLog
+' Association -- | Agrégation o-- | Composition *--
+
+User "*" -- "*" Role : possède
+Site "1" *-- "*" Equipment : composition
+Equipment "*" -- "0..1" Equipment : parent
+RedundancyGroup "1" o-- "*" Equipment : agrégation
+User "1" -- "*" WorkOrder : assignee
+Equipment "1" -- "*" WorkOrder : concerne
+WorkOrder "1" *-- "0..1" Intervention : composition
+Intervention "*" -- "0..1" FailureCode : classifiée par
+Intervention "1" *-- "*" StockMovement : composition
+SparePart "1" -- "*" StockMovement : mouvement de
+MaintenancePlan "*" -- "1" Equipment : planifie
+WorkOrder "1" *-- "0..1" RedundancyOverride : composition
+RedundancyOverride "*" -- "1" User : grantedBy
+Document "*" -- "0..1" Equipment : documente
+User "1" o-- "*" ChatSession : agrégation
+ChatSession "1" *-- "*" ChatMessage : composition
+ChatSession "*" -- "0..1" WorkOrder : contexte
+User "1" -- "*" AuditLog : trace
 @enduml

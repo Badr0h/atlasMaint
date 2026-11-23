@@ -95,6 +95,26 @@
   .caption { text-align: center; font-size: 9pt; color: #4a5568; font-style: italic; margin-bottom: 10px; }
   .sources { font-size: 8.3pt; color: #4a5568; }
   .sources li { margin: 1px 0; }
+
+  /* Architecture globale */
+  .arch { margin: 8px 0 6px; border: 1px solid #C3CCDA; border-radius: 6px; padding: 10px 12px; background: #F8FAFD; break-inside: avoid; }
+  .arch-row { display: flex; gap: 10px; justify-content: center; align-items: stretch; margin: 6px 0; }
+  .arch-box { border: 1.5px solid #1F3864; border-radius: 5px; padding: 7px 9px; background: #fff; min-width: 0; flex: 1; text-align: left; }
+  .arch-box.front { border-color: #2E75B6; background: #EEF4FB; }
+  .arch-box.back { border-color: #1F3864; background: #EEF2F8; flex: 1.35; }
+  .arch-box.data { border-color: #548235; background: #F2F7EC; }
+  .arch-box.ai { border-color: #C55A11; background: #FFF4E5; }
+  .arch-box.bi { border-color: #7E57C2; background: #F5F0FA; }
+  .arch-box h4 { margin: 0 0 4px; font-size: 9.5pt; color: #1F3864; }
+  .arch-box.front h4 { color: #2E75B6; }
+  .arch-box.data h4 { color: #548235; }
+  .arch-box.ai h4 { color: #C55A11; }
+  .arch-box.bi h4 { color: #7E57C2; }
+  .arch-box ul { margin: 0; padding-left: 14px; font-size: 8.4pt; line-height: 1.3; }
+  .arch-box li { margin: 1px 0; }
+  .arch-arrow { text-align: center; font-size: 9pt; color: #4a5568; margin: 2px 0; font-weight: 600; }
+  .arch-sub { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .arch-chip { font-size: 7.8pt; border: 1px solid #C3CCDA; border-radius: 3px; padding: 2px 5px; background: #fff; color: #333; }
 </style>
 </head>
 <body>
@@ -199,12 +219,12 @@
 <!-- ============================ 4. ACTEURS ============================ -->
 <h1 id="s4">4. Acteurs et rôles</h1>
 <table>
-  <thead><tr><th style="width:26%">Acteur</th><th>Droits principaux</th></tr></thead>
+  <thead><tr><th style="width:22%">Acteur</th><th>Droits principaux</th></tr></thead>
   <tbody>
-    <tr><td>Technicien</td><td>Consulte ses interventions, les démarre et les clôture (rapport, pièces utilisées, code de panne), interroge l'assistant IA</td></tr>
-    <tr><td>Responsable maintenance</td><td>Planifie et affecte les ordres de travail, accorde les dérogations de redondance, suit les stocks, consulte les dashboards</td></tr>
-    <tr><td>Administrateur</td><td>Gère utilisateurs, rôles, équipements, groupes de redondance et documents du RAG</td></tr>
-    <tr><td>Direction</td><td>Consulte uniquement les dashboards (lecture seule)</td></tr>
+    <tr><td>Technicien</td><td>Consulte le patrimoine ; démarre et clôture les interventions (rapport, pièces, code de panne) ; interroge l'assistant IA (y compris suggestion de cause probable)</td></tr>
+    <tr><td>Responsable maintenance</td><td>Planifie, affecte, démarre et clôture les OT ; gère le préventif et le stock ; seul rôle à accorder les dérogations de redondance ; consulte l'audit et les dashboards ; interroge l'assistant IA</td></tr>
+    <tr><td>Administrateur</td><td>Gère utilisateurs/rôles, configure le patrimoine et les groupes de redondance, administre le corpus RAG ; peut aussi créer/affecter/démarrer/clôturer des OT et consulter audit/assistant/dashboards ; n'accorde pas les dérogations</td></tr>
+    <tr><td>Direction</td><td>Consulte uniquement les dashboards Power BI (lecture seule : MTBF, MTTR, coûts, heures en redondance dégradée)</td></tr>
   </tbody>
 </table>
 
@@ -287,6 +307,72 @@
 
 <!-- ============================ 7. ARCHITECTURE ============================ -->
 <h1 id="s7">7. Architecture technique</h1>
+
+<h2>7.1 Architecture globale</h2>
+<p>AtlasMaint est organisé en quatre blocs : une interface web, une API métier unique, une base PostgreSQL (données relationnelles + vecteurs) et un moteur IA local. Power BI se branche en lecture seule sur les vues SQL. L'ensemble applicatif (frontend, API, PostgreSQL) est démarré via Docker Compose ; Ollama reste sur la machine hôte pour exploiter le GPU.</p>
+
+<div class="arch keep">
+  <div class="arch-row">
+    <div class="arch-box front">
+      <h4>Frontend</h4>
+      <ul>
+        <li>React + TypeScript + Vite + MUI</li>
+        <li>Nginx (proxy <code>/api</code> → backend)</li>
+        <li>Port publié : 3000</li>
+      </ul>
+    </div>
+    <div class="arch-box bi">
+      <h4>Décisionnel</h4>
+      <ul>
+        <li>Power BI Desktop</li>
+        <li>Import via connecteur PostgreSQL</li>
+        <li>Vues SQL lecture seule</li>
+      </ul>
+    </div>
+  </div>
+  <div class="arch-arrow">↓ HTTPS / REST (JWT) &nbsp;&nbsp;·&nbsp;&nbsp; Power BI → vues SQL ↓</div>
+  <div class="arch-row">
+    <div class="arch-box back">
+      <h4>Backend API — Spring Boot 4 / Java 21</h4>
+      <ul>
+        <li>Auth JWT, Spring Security, rôles (ADMIN, MAINTENANCE_MANAGER, TECHNICIAN, DIRECTION)</li>
+        <li>Module A : patrimoine, OT, stock, préventif, audit</li>
+        <li>★ Garde-fou de redondance (service métier déterministe)</li>
+        <li>Module B : ingestion documents, chat RAG (Spring AI)</li>
+      </ul>
+      <div class="arch-sub">
+        <span class="arch-chip">Controllers</span>
+        <span class="arch-chip">Services</span>
+        <span class="arch-chip">JPA / Flyway</span>
+        <span class="arch-chip">Spring AI</span>
+      </div>
+    </div>
+  </div>
+  <div class="arch-arrow">↓ JDBC / pgvector &nbsp;&nbsp;·&nbsp;&nbsp; HTTP → Ollama ↓</div>
+  <div class="arch-row">
+    <div class="arch-box data">
+      <h4>Données — PostgreSQL 17 + pgvector</h4>
+      <ul>
+        <li>Tables métier (équipements, OT, stock, audit…)</li>
+        <li>Store vectoriel (embeddings 1024d, HNSW)</li>
+        <li>Vues décisionnelles <code>v_fact_*</code> / <code>v_dim_*</code></li>
+      </ul>
+    </div>
+    <div class="arch-box ai">
+      <h4>IA locale — Ollama (hôte)</h4>
+      <ul>
+        <li>LLM : Ministral 3 8B Instruct (Q4)</li>
+        <li>Embeddings : bge-m3 (1024d)</li>
+        <li>Hors Docker Compose (accès GPU)</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<p class="caption">Figure 1 — Architecture globale d'AtlasMaint (frontend, backend, données, IA locale, Power BI)</p>
+
+<div class="callout blue"><b>Choix structurant :</b> le backend, le RAG et le garde-fou de redondance restent dans un seul service Spring Boot, adossé à une seule base PostgreSQL (pgvector). Cette architecture réduit la complexité, point important avec seulement 8 semaines de réalisation.</div>
+
+<h2>7.2 Stack technologique</h2>
 <table>
   <thead><tr><th style="width:17%">Couche</th><th style="width:47%">Technologie retenue</th><th>Justification</th></tr></thead>
   <tbody>
@@ -304,7 +390,6 @@
     <tr><td>Déploiement</td><td>Docker Compose (frontend servi par Nginx, backend, PostgreSQL) ; Ollama installé sur la machine hôte ; GitHub Actions</td><td>Ollama sur l'hôte pour un accès direct au GPU</td></tr>
   </tbody>
 </table>
-<div class="callout blue"><b>Choix structurant :</b> le backend, le RAG et le garde-fou de redondance restent dans un seul service Spring Boot, adossé à une seule base PostgreSQL (pgvector). Cette architecture réduit la complexité, point important avec seulement 8 semaines de réalisation.</div>
 
 <!-- ============================ 8. MODELE DE DONNEES ============================ -->
 <h1 id="s8">8. Modèle de données (tables principales)</h1>

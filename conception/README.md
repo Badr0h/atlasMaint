@@ -12,13 +12,13 @@
 ## Inventaire (26 diagrammes)
 
 ### Cas d'utilisation (4)
-- UC01 Global
-- UC02 Module A GMAO
-- UC03 Module B RAG
-- UC04 Module C BI
+- UC01 Global (Admin inclut dashboards, users, corpus, patrimoine)
+- UC02 Module A GMAO (config patrimoine = Admin ; dérogation = Responsable)
+- UC03 Module B RAG (ingestion/éval = Admin ; chat = Tech/Resp/Admin)
+- UC04 Module C BI (Resp / Admin / Direction en lecture)
 
 ### Classes (2)
-- CL01 Domaine métier
+- CL01 Domaine métier (`-` privé, `+` public ; association / agrégation / composition)
 - CL02 Packages / architecture logique
 
 ### Séquences boîte noire (8)

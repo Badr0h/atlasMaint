@@ -40,17 +40,19 @@ Mot de passe : `AtlasMaint2026!`
 | `technicien@atlasmaint.local` | TECHNICIAN |
 | `direction@atlasmaint.local` | DIRECTION |
 
-## État actuel (S2)
+## État actuel — Jalon J2
 
-- Cahier des charges + conception UML
-- Socle livré : auth JWT, rôles, shell React, Docker Compose bout-en-bout
-- À venir : modules GMAO, garde-fou redondance, RAG local, Power BI
+- Cahier des charges + conception UML (26 diagrammes)
+- Socle exécutable : auth JWT, 4 rôles, Docker Compose
+- **Maquettes S2** : patrimoine, OT + garde-fou simulé, assistant, dashboards, admin (`maquettes/README.md`)
+- Prochaine étape (S3) : Module A réel — FA1 à FA3, FA8 (API + persistance)
 
 ## Documentation
 
-- `Cahier_des_charges_AtlasMaint_v6.pdf`
+- `Cahier_des_charges_AtlasMaint.pdf`
 - `Conception_UML_AtlasMaint.pdf`
 - `conception/AtlasMaint.mdj` (StarUML)
+- `maquettes/README.md`
 
 ## Développement local (optionnel)
 

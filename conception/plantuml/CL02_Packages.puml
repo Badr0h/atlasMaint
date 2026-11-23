@@ -65,6 +65,8 @@ skinparam state {
 }
 
 title CL02 - Architecture logique (packages)
+skinparam classAttributeIconSize 0
+hide circle
 
 package "presentation" {
   class AuthController
@@ -74,6 +76,7 @@ package "presentation" {
   class StockController
   class RagController
   class DocumentController
+  class AdminController
 }
 
 package "application" {
@@ -85,9 +88,11 @@ package "application" {
   class RagChatService
   class DocumentIngestionService
   class AuditService
+  class UserAdminService
 }
 
 package "domain" {
+  class User
   class Equipment
   class WorkOrder
   class RedundancyGroup
@@ -103,8 +108,8 @@ package "infrastructure" {
   class FlywayMigrations
 }
 
-presentation --> application
-application --> domain
-application --> infrastructure
-infrastructure --> domain
+presentation ..> application : dépend
+application ..> domain : utilise
+application ..> infrastructure : utilise
+infrastructure ..> domain : persiste
 @enduml

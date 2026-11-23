@@ -68,6 +68,7 @@ title UC04 - Module C : Décisionnel Power BI
 left to right direction
 
 actor "Responsable\nmaintenance" as Resp
+actor "Administrateur" as Admin
 actor "Direction" as Dir
 actor "Power BI\nDesktop" as PBI <<system>>
 
@@ -84,6 +85,11 @@ Resp --> UC2
 Resp --> UC3
 Resp --> UC4
 Resp --> UC5
+
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
+Admin --> UC5
 
 Dir --> UC2
 Dir --> UC3

@@ -74,6 +74,7 @@ actor "Direction" as Dir
 
 rectangle "AtlasMaint" {
   usecase "S'authentifier" as UC_Auth
+  usecase "Gérer les utilisateurs" as UC_Users
   usecase "Gérer le patrimoine" as UC_Pat
   usecase "Gérer les ordres de travail" as UC_OT
   usecase "Contrôler la redondance" as UC_Red
@@ -84,6 +85,7 @@ rectangle "AtlasMaint" {
 }
 
 Tech --> UC_Auth
+Tech --> UC_Pat
 Tech --> UC_OT
 Tech --> UC_Stock
 Tech --> UC_IA
@@ -97,13 +99,20 @@ Resp --> UC_IA
 Resp --> UC_BI
 
 Admin --> UC_Auth
+Admin --> UC_Users
 Admin --> UC_Pat
-Admin --> UC_Doc
+Admin --> UC_OT
 Admin --> UC_Red
+Admin --> UC_Doc
+Admin --> UC_IA
+Admin --> UC_BI
 
 Dir --> UC_Auth
 Dir --> UC_BI
 
 UC_OT ..> UC_Red : <<include>>
+UC_OT ..> UC_Auth : <<include>>
 UC_IA ..> UC_Auth : <<include>>
+UC_BI ..> UC_Auth : <<include>>
+UC_Users ..> UC_Auth : <<include>>
 @enduml

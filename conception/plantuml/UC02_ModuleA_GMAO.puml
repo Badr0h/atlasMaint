@@ -73,6 +73,7 @@ actor "Administrateur" as Admin
 
 rectangle "Module A - GMAO" {
   usecase "Consulter le patrimoine" as UC1
+  usecase "Configurer équipements\net groupes de redondance" as UC1b
   usecase "Créer un ordre de travail" as UC2
   usecase "Affecter un ordre de travail" as UC3
   usecase "Démarrer une intervention" as UC4
@@ -93,15 +94,26 @@ Tech --> UC8
 Resp --> UC1
 Resp --> UC2
 Resp --> UC3
+Resp --> UC4
 Resp --> UC5
 Resp --> UC6
+Resp --> UC7
+Resp --> UC8
 Resp --> UC9
 Resp --> UC10
 Resp --> UC11
 
 Admin --> UC1
+Admin --> UC1b
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
 Admin --> UC5
+Admin --> UC7
+Admin --> UC8
+Admin --> UC9
 Admin --> UC10
+Admin --> UC11
 
 UC4 ..> UC5 : <<include>>
 UC5 <.. UC6 : <<extend>>\nverdict rouge
