@@ -1,6 +1,7 @@
 package ma.emsi.atlasmaint.knowledge.infrastructure.ai;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import ma.emsi.atlasmaint.knowledge.KnowledgeProperties;
@@ -39,9 +40,13 @@ public class OllamaClient {
     }
 
     public float[] embed(String text) {
+        Map<String, Object> body = new HashMap<>(Map.of("model", props.getEmbeddingModel(), "input", text));
+        if (props.getEmbeddingNumGpu() != null) {
+            body.put("options", Map.of("num_gpu", props.getEmbeddingNumGpu()));
+        }
         EmbedResponse res = http.post().uri("/api/embed")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("model", props.getEmbeddingModel(), "input", text))
+                .body(body)
                 .retrieve()
                 .body(EmbedResponse.class);
         if (res == null || res.embeddings() == null || res.embeddings().isEmpty()) {

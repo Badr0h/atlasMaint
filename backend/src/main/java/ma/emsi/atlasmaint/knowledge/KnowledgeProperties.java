@@ -16,6 +16,8 @@ public class KnowledgeProperties {
     private String evaluationFile = "/corpus/eval/questions.json";
     private boolean autoIngest = true;
     private int timeoutSeconds = 180;
+    /** bge-m3 renvoie des NaN en FP16 sur GPU Turing (RTX 20xx) : 0 force l'embedding sur CPU, null = choix d'Ollama. */
+    private Integer embeddingNumGpu = 0;
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
@@ -37,4 +39,6 @@ public class KnowledgeProperties {
     public void setAutoIngest(boolean autoIngest) { this.autoIngest = autoIngest; }
     public int getTimeoutSeconds() { return timeoutSeconds; }
     public void setTimeoutSeconds(int timeoutSeconds) { this.timeoutSeconds = timeoutSeconds; }
+    public Integer getEmbeddingNumGpu() { return embeddingNumGpu; }
+    public void setEmbeddingNumGpu(Integer embeddingNumGpu) { this.embeddingNumGpu = embeddingNumGpu; }
 }
