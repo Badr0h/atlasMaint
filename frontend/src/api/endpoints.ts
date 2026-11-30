@@ -1,10 +1,12 @@
 import { apiFetch } from './client';
 import type {
   AdminUser,
-  AssistAnswer,
   AssistantStatus,
   AuditEntry,
   CauseSuggestion,
+  ChatMessage,
+  Conversation,
+  ConversationDetail,
   Equipment,
   EquipmentDetail,
   EquipmentStatus,
@@ -12,11 +14,11 @@ import type {
   FailureCode,
   GroupState,
   GuardEvaluation,
+  Inbox,
   IngestReport,
   KnowledgeDocument,
   KpiReport,
   MaintenancePlan,
-  Notification,
   Priority,
   RoleOption,
   SparePart,
@@ -113,25 +115,27 @@ export function createApi(token: string | null) {
     },
     assistant: {
       status: () => get<AssistantStatus>('/api/assistant/status'),
-      ask: (question: string, equipmentId?: number | null, workOrderId?: number | null) =>
-        send<AssistAnswer>('POST', '/api/assistant/ask', { question, equipmentId, workOrderId }),
-      feedback: (historyId: number, value: 'UP' | 'DOWN') =>
-        send<unknown>('POST', `/api/assistant/history/${historyId}/feedback`, { value }),
+      suggestions: () => get<string[]>('/api/assistant/suggestions'),
+      ask: (req: { question: string; equipmentId?: number | null; workOrderId?: number | null; conversationId?: number | null }) =>
+        send<ChatMessage>('POST', '/api/assistant/ask', req),
+      conversations: () => get<Conversation[]>('/api/assistant/conversations'),
+      conversation: (id: number) => get<ConversationDetail>(`/api/assistant/conversations/${id}`),
+      deleteConversation: (id: number) => send<void>('DELETE', `/api/assistant/conversations/${id}`),
+      message: (id: number) => get<ChatMessage>(`/api/assistant/messages/${id}`),
+      feedback: (messageId: number, value: 'UP' | 'DOWN') =>
+        send<ChatMessage>('POST', `/api/assistant/messages/${messageId}/feedback`, { value }),
       suggestCauses: (equipmentId: number) =>
         get<CauseSuggestion[]>(`/api/assistant/suggest-causes?equipmentId=${equipmentId}`),
     },
     kpis: {
-      report: (from?: string, to?: string) => {
-        const params = new URLSearchParams();
-        if (from) params.set('from', from);
-        if (to) params.set('to', to);
-        const qs = params.toString();
-        return get<KpiReport>(`/api/kpis${qs ? `?${qs}` : ''}`);
+      report: (from: string, to: string) => {
+        return get<KpiReport>(`/api/kpis?${new URLSearchParams({ from, to })}`);
       },
     },
     notifications: {
-      mine: () => get<Notification[]>('/api/notifications'),
+      inbox: () => get<Inbox>('/api/notifications'),
       read: (id: number) => send<void>('POST', `/api/notifications/${id}/read`),
+      readAll: () => send<{ updated: number }>('POST', '/api/notifications/read-all'),
     },
     audit: {
       latest: () => get<AuditEntry[]>('/api/audit'),

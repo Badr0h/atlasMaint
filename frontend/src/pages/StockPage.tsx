@@ -1,32 +1,58 @@
-import { Alert, Box, Button, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
-import { useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApi, useLoad } from '../api/hooks';
+import type { Notification, SparePart } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { fmt, LoadState, Mono, PageHeader, Section, SimpleTag } from '../components/ui';
+import { useRealtimeEvent } from '../realtime/realtime';
 
 export function StockPage() {
-  const api = useApi();
   const { hasAnyRole } = useAuth();
   const canManage = hasAnyRole('MAINTENANCE_MANAGER', 'ADMIN');
   const parts = useLoad((a) => a.stock.parts());
   const movements = useLoad((a) => a.stock.movements());
-  const [error, setError] = useState<string | null>(null);
+  const [receiving, setReceiving] = useState<SparePart | null>(null);
+  const [receiveOpen, setReceiveOpen] = useState(false);
+  const [receiveKey, setReceiveKey] = useState(0);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const highlighted = Number(params.get('part')) || null;
 
   const low = (parts.data ?? []).filter((p) => p.belowThreshold);
   const value = (parts.data ?? []).reduce((sum, p) => sum + p.unitCost * p.quantityOnHand, 0);
 
-  async function restock(id: number, reference: string) {
-    const raw = window.prompt(`Quantité reçue pour ${reference} ?`, '1');
-    if (!raw) return;
-    const quantity = Number(raw);
-    if (!Number.isInteger(quantity) || quantity < 1) return;
-    try {
-      await api.stock.restock(id, quantity);
-      parts.reload();
-      movements.reload();
-    } catch (e) {
-      setError((e as Error).message);
+  useRealtimeEvent<Notification>('notification', (n) => {
+    if (n.kind === 'STOCK_LOW') parts.reload();
+  });
+
+  useEffect(() => {
+    if (highlighted && parts.data) {
+      document.getElementById(`part-${highlighted}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
+  }, [highlighted, parts.data]);
+
+  function received(part: SparePart, quantity: number) {
+    setReceiveOpen(false);
+    setFlash(`${quantity} × ${part.reference} réceptionné(s) : stock à ${part.quantityOnHand}.`);
+    parts.reload();
+    movements.reload();
   }
 
   return (
@@ -40,9 +66,9 @@ export function StockPage() {
           {low.length} référence(s) sous le seuil : {low.map((p) => p.reference).join(', ')}
         </Alert>
       )}
-      {error && (
-        <Alert severity="error" onClose={() => setError(null)}>
-          {error}
+      {flash && (
+        <Alert severity="success" onClose={() => setFlash(null)}>
+          {flash}
         </Alert>
       )}
       <Section title="Références">
@@ -61,7 +87,12 @@ export function StockPage() {
           </TableHead>
           <TableBody>
             {(parts.data ?? []).map((p) => (
-              <TableRow key={p.id}>
+              <TableRow
+                key={p.id}
+                id={`part-${p.id}`}
+                selected={p.id === highlighted}
+                sx={p.id === highlighted ? { outline: '2px solid #1565A8', outlineOffset: -2 } : undefined}
+              >
                 <TableCell>
                   <Mono strong>{p.reference}</Mono>
                 </TableCell>
@@ -81,7 +112,14 @@ export function StockPage() {
                 </TableCell>
                 <TableCell align="right">
                   {canManage && (
-                    <Button size="small" onClick={() => restock(p.id, p.reference)}>
+                    <Button
+                      size="small"
+                      onClick={() => {
+                        setReceiving(p);
+                        setReceiveKey((k) => k + 1);
+                        setReceiveOpen(true);
+                      }}
+                    >
                       Réception
                     </Button>
                   )}
@@ -130,6 +168,86 @@ export function StockPage() {
           </TableBody>
         </Table>
       </Section>
+      <ReceiveDialog
+        key={receiveKey}
+        part={receiving}
+        open={receiveOpen}
+        onClose={() => setReceiveOpen(false)}
+        onDone={received}
+      />
     </Stack>
+  );
+}
+
+function ReceiveDialog({
+  part,
+  open,
+  onClose,
+  onDone,
+}: {
+  part: SparePart | null;
+  open: boolean;
+  onClose: () => void;
+  onDone: (part: SparePart, quantity: number) => void;
+}) {
+  const api = useApi();
+  const [quantity, setQuantity] = useState('1');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const parsed = Number(quantity);
+  const valid = Number.isInteger(parsed) && parsed >= 1 && parsed <= 10000;
+
+  async function submit() {
+    if (!part || !valid) return;
+    setSaving(true);
+    try {
+      const updated = await api.stock.restock(part.id, parsed);
+      onDone(updated, parsed);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+      <Box
+        component="form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <DialogTitle>Réception de pièces</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" sx={{ mb: 2 }}>
+            <Mono strong>{part?.reference}</Mono> · {part?.name} — en stock : {part?.quantityOnHand} (seuil {part?.minQuantity})
+          </Typography>
+          {error && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+          <TextField
+            autoFocus
+            fullWidth
+            label="Quantité reçue"
+            type="number"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+            error={!valid}
+            helperText={valid ? ' ' : 'Nombre entier entre 1 et 10 000'}
+            slotProps={{ htmlInput: { min: 1, max: 10000, step: 1 } }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onClose}>Annuler</Button>
+          <Button type="submit" variant="contained" disabled={!valid || saving}>
+            Enregistrer
+          </Button>
+        </DialogActions>
+      </Box>
+    </Dialog>
   );
 }

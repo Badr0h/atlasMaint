@@ -1,17 +1,26 @@
 package ma.emsi.atlasmaint.knowledge;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ma.emsi.atlasmaint.knowledge.application.AssistantJobService.AssistantEvent;
+import ma.emsi.atlasmaint.knowledge.domain.model.ChatHistory.Status;
+import ma.emsi.atlasmaint.realtime.SseHub;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -27,6 +36,9 @@ class AssistantFlowIntegrationTest {
 
     @Autowired
     private ObjectMapper json;
+
+    @MockitoSpyBean
+    private SseHub hub;
 
     @Test
     void askIsAsynchronousAndConversationsArePrivate() throws Exception {
@@ -49,6 +61,8 @@ class AssistantFlowIntegrationTest {
         }
         assertThat(message.get("status").asString()).isEqualTo("DONE");
         assertThat(message.get("answer").get("unavailable").asBoolean()).isTrue();
+        verify(hub, timeout(2000)).send(anyLong(), eq("assistant"), argThat(e -> e instanceof AssistantEvent a
+                && a.type().equals("done") && a.messageId() == messageId && a.message().status() == Status.DONE));
 
         JsonNode conversations = fetch(tech, "/api/assistant/conversations");
         assertThat(conversations.toString()).contains("Comment remplacer les filtres G4");

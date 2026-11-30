@@ -1,5 +1,5 @@
 // Docker/nginx: VITE_API_URL="" (same-origin /api). Local Vite: .env -> http://localhost:8082
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8082';
+export const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8082';
 
 export const UNAUTHORIZED_EVENT = 'atlasmaint:unauthorized';
 

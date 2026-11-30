@@ -205,12 +205,26 @@ const nbsp = (s: string) => s.replace(/\u202f/g, '\u00a0');
 
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
+const relFmt = new Intl.RelativeTimeFormat('fr-FR', { numeric: 'auto' });
+
+function relative(v?: string | null) {
+  if (!v) return '—';
+  const seconds = (new Date(v).getTime() - Date.now()) / 1000;
+  const abs = Math.abs(seconds);
+  if (abs < 45) return "à l'instant";
+  if (abs < 3600) return relFmt.format(Math.round(seconds / 60), 'minute');
+  if (abs < 86400) return relFmt.format(Math.round(seconds / 3600), 'hour');
+  if (abs < 7 * 86400) return relFmt.format(Math.round(seconds / 86400), 'day');
+  return dayFmt.format(new Date(v));
+}
+
 const madFmt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 const numFmt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 
 export const fmt = {
   dateTime: (v?: string | null) => (v ? dateFmt.format(new Date(v)) : '—'),
   day: (v?: string | null) => (v ? dayFmt.format(new Date(v)) : '—'),
+  relative,
   mad: (v?: number | null) => (v == null ? '—' : `${nbsp(madFmt.format(v))}\u00a0MAD`),
   num: (v?: number | null, unit = '') => (v == null ? '—' : `${nbsp(numFmt.format(v))}${unit.replace(' ', '\u00a0')}`),
 };

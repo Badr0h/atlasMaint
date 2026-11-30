@@ -17,8 +17,10 @@ import {
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApi, useLoad } from '../api/hooks';
-import type { EquipmentStatus, GroupState } from '../api/types';
+import type { EquipmentStatus, GroupState, Notification } from '../api/types';
+import { useRealtimeEvent } from '../realtime/realtime';
 import {
   CATEGORY_LABELS,
   CRITICALITY_LABELS,
@@ -42,7 +44,21 @@ export function PatrimoinePage() {
   const groups = useLoad((a) => a.redundancy.groups());
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('ALL');
-  const [selected, setSelected] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const eq = params.get('eq');
+  const selected = eq && /^\d+$/.test(eq) ? Number(eq) : null;
+  const groupFilter = params.get('group');
+
+  const setParam = (key: 'eq' | 'group', value: string | null) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value === null) next.delete(key);
+        else next.set(key, value);
+        return next;
+      },
+      { replace: key === 'eq' },
+    );
 
   const categories = useMemo(
     () => Array.from(new Set((equipments.data ?? []).map((e) => e.category))).sort(),
@@ -53,14 +69,19 @@ export function PatrimoinePage() {
     return (equipments.data ?? []).filter(
       (e) =>
         (category === 'ALL' || e.category === category) &&
+        (!groupFilter || e.groupCode === groupFilter) &&
         (!q || `${e.code} ${e.name} ${e.zoneName} ${e.modelLabel}`.toLowerCase().includes(q)),
     );
-  }, [equipments.data, query, category]);
+  }, [equipments.data, query, category, groupFilter]);
 
   function refresh() {
     equipments.reload();
     groups.reload();
   }
+
+  useRealtimeEvent<Notification>('notification', (n) => {
+    if (n.kind.startsWith('REDUNDANCY_')) refresh();
+  });
 
   return (
     <Stack spacing={2.5}>
@@ -72,14 +93,24 @@ export function PatrimoinePage() {
       <LoadState loading={groups.loading && !groups.data} error={groups.error} />
       <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(5, 1fr)' } }}>
         {(groups.data ?? []).map((g) => (
-          <GroupCard key={g.id} group={g} />
+          <GroupCard
+            key={g.id}
+            group={g}
+            selected={g.code === groupFilter}
+            onSelect={() => setParam('group', g.code === groupFilter ? null : g.code)}
+          />
         ))}
       </Box>
 
       <Section
-        title="Équipements"
+        title={groupFilter ? `Équipements du groupe ${groupFilter} (${rows.length})` : `Équipements (${rows.length})`}
         actions={
-          <Box sx={{ display: 'flex', gap: 1 }}>
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+            {groupFilter && (
+              <Button size="small" onClick={() => setParam('group', null)}>
+                Tous les groupes
+              </Button>
+            )}
             <TextField
               size="small"
               placeholder="Rechercher"
@@ -119,7 +150,7 @@ export function PatrimoinePage() {
           </TableHead>
           <TableBody>
             {rows.map((e) => (
-              <TableRow key={e.id} hover sx={{ cursor: 'pointer' }} onClick={() => setSelected(e.id)}>
+              <TableRow key={e.id} hover selected={e.id === selected} sx={{ cursor: 'pointer' }} onClick={() => setParam('eq', String(e.id))}>
                 <TableCell>
                   <Mono strong>{e.code}</Mono>
                 </TableCell>
@@ -139,14 +170,33 @@ export function PatrimoinePage() {
         </Table>
       </Section>
 
-      <EquipmentDrawer equipmentId={selected} onClose={() => setSelected(null)} onChanged={refresh} />
+      <EquipmentDrawer equipmentId={selected} onClose={() => setParam('eq', null)} onChanged={refresh} />
     </Stack>
   );
 }
 
-function GroupCard({ group }: { group: GroupState }) {
+function GroupCard({ group, selected, onSelect }: { group: GroupState; selected: boolean; onSelect: () => void }) {
   return (
-    <Paper sx={{ p: 2, display: 'flex', gap: 1.5 }}>
+    <Paper
+      component="button"
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      title={selected ? 'Afficher tous les équipements' : `Filtrer les équipements du groupe ${group.code}`}
+      sx={{
+        p: 2,
+        display: 'flex',
+        gap: 1.5,
+        textAlign: 'left',
+        font: 'inherit',
+        color: 'inherit',
+        cursor: 'pointer',
+        border: '1px solid',
+        borderColor: selected ? '#1565A8' : 'divider',
+        boxShadow: selected ? '0 0 0 2px rgba(21,101,168,0.25)' : undefined,
+        '&:hover': { borderColor: '#1565A8' },
+      }}
+    >
       <VerdictStripe verdict={group.state} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>

@@ -56,7 +56,9 @@ public class AssistantJobService {
     }
 
     /** Événement SSE {@code assistant}. */
-    public record AssistantEvent(String type, Long messageId, Long conversationId, String text, Stage stage, MessageDto message) {
+    /** Pour un delta, {@code offset} est la position de {@code text} dans la réponse partielle. */
+    public record AssistantEvent(String type, Long messageId, Long conversationId, String text, Integer offset, Stage stage,
+                                 MessageDto message) {
     }
 
     private record Live(StringBuilder text, Stage stage) {
@@ -182,18 +184,20 @@ public class AssistantJobService {
                 @Override
                 public void stage(Stage stage) {
                     live.computeIfPresent(messageId, (k, v) -> v.withStage(stage));
-                    hub.send(userId, "assistant", new AssistantEvent("stage", messageId, conversationId, null, stage, null));
+                    hub.send(userId, "assistant", new AssistantEvent("stage", messageId, conversationId, null, null, stage, null));
                 }
 
                 @Override
                 public void token(String text) {
                     Live l = live.get(messageId);
+                    int offset = 0;
                     if (l != null) {
                         synchronized (l.text()) {
+                            offset = l.text().length();
                             l.text().append(text);
                         }
                     }
-                    hub.send(userId, "assistant", new AssistantEvent("delta", messageId, conversationId, text, null, null));
+                    hub.send(userId, "assistant", new AssistantEvent("delta", messageId, conversationId, text, offset, null, null));
                 }
             });
             finish(messageId, userId, conversationId, answer, Status.DONE);
@@ -207,7 +211,7 @@ public class AssistantJobService {
     }
 
     private void finish(Long messageId, Long userId, Long conversationId, AssistAnswer a, Status status) {
-        MessageDto dto = tx.execute(s -> {
+        ChatHistory saved = tx.execute(s -> {
             ChatHistory h = history.findById(messageId).orElseThrow();
             h.setStatus(status);
             h.setAnswer(a.refused() || a.unavailable() ? a.refusalReason() : a.answer());
@@ -219,10 +223,10 @@ public class AssistantJobService {
             h.setFromCache(a.fromCache());
             h.setPayload(json.writeValueAsString(a));
             conversations.findById(conversationId).ifPresent(Conversation::touch);
-            return toDto(h);
+            return h;
         });
         live.remove(messageId);
-        hub.send(userId, "assistant", new AssistantEvent("done", messageId, conversationId, null, null, dto));
+        hub.send(userId, "assistant", new AssistantEvent("done", messageId, conversationId, null, null, null, toDto(saved)));
     }
 
     private void setStatus(Long messageId, Status status) {

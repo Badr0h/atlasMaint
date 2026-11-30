@@ -160,9 +160,12 @@ export type Notification = {
   id: number;
   kind: string;
   message: string;
+  link: string | null;
   read: boolean;
-  createdAt?: string;
+  createdAt: string;
 };
+
+export type Inbox = { unread: number; items: Notification[] };
 
 export type AuditEntry = {
   id: number;
@@ -185,8 +188,7 @@ export type AssistSource = {
 };
 
 export type AssistAnswer = {
-  historyId: number | null;
-  answer: string;
+  answer: string | null;
   refused: boolean;
   refusalReason: string | null;
   unavailable: boolean;
@@ -197,6 +199,46 @@ export type AssistAnswer = {
   threshold: number;
   context: string | null;
   latencyMs: number;
+  fromCache: boolean;
+  cachedQuestion: string | null;
+};
+
+export type MessageStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+export type AssistStage = 'RETRIEVING' | 'QUEUED' | 'GENERATING';
+
+export type ChatMessage = {
+  id: number;
+  conversationId: number;
+  question: string;
+  status: MessageStatus;
+  answer: AssistAnswer | null;
+  partial: string | null;
+  stage: AssistStage | null;
+  feedback: 'UP' | 'DOWN' | null;
+  createdAt: string;
+};
+
+export type Conversation = {
+  id: number;
+  title: string;
+  equipmentId: number | null;
+  equipmentCode: string | null;
+  workOrderId: number | null;
+  updatedAt: string;
+  messages: number;
+};
+
+export type ConversationDetail = { conversation: Conversation; messages: ChatMessage[] };
+
+export type AssistantEvent = {
+  type: 'stage' | 'delta' | 'done';
+  messageId: number;
+  conversationId: number;
+  text: string | null;
+  /** Position de `text` dans la réponse partielle (événements delta). */
+  offset: number | null;
+  stage: AssistStage | null;
+  message: ChatMessage | null;
 };
 
 export type AssistantStatus = {
@@ -269,25 +311,32 @@ export type AdminUser = {
 
 export type RoleOption = { code: string; label: string };
 
+export type KpiSummary = {
+  equipmentCount: number;
+  failures: number;
+  mtbfHours: number | null;
+  mttrHours: number | null;
+  availabilityPct: number;
+  preventiveCount: number;
+  correctiveCount: number;
+  preventiveRatioPct: number;
+  laborCost: number;
+  partsCost: number;
+  totalCost: number;
+  downtimeHours: number;
+  degradedHours: number;
+  overrideCount: number;
+};
+
+export type KpiPeriod = { from: string; to: string; hours: number };
+
 export type KpiReport = {
-  period: { from: string; to: string; hours: number };
-  summary: {
-    equipmentCount: number;
-    failures: number;
-    mtbfHours: number | null;
-    mttrHours: number | null;
-    availabilityPct: number;
-    preventiveCount: number;
-    correctiveCount: number;
-    preventiveRatioPct: number;
-    laborCost: number;
-    partsCost: number;
-    totalCost: number;
-    degradedHours: number;
-    overrideCount: number;
-    openWorkOrders: number;
-  };
-  monthly: { month: string; preventive: number; corrective: number; cost: number; downtimeHours: number }[];
+  period: KpiPeriod;
+  summary: KpiSummary;
+  previousPeriod: KpiPeriod;
+  previous: KpiSummary;
+  now: { openWorkOrders: number; inProgress: number; overdueWorkOrders: number };
+  monthly: { month: string; preventive: number; corrective: number; failures: number; cost: number; downtimeHours: number }[];
   topFailures: { code: string; label: string; count: number }[];
   costByEquipment: { code: string; name: string; laborCost: number; partsCost: number; total: number }[];
   reliability: {
@@ -297,6 +346,7 @@ export type KpiReport = {
     failures: number;
     mtbfHours: number | null;
     mttrHours: number | null;
+    downtimeHours: number;
     availabilityPct: number;
   }[];
   degradedByGroup: { code: string; name: string; zone: string | null; orangeHours: number; rougeHours: number }[];

@@ -5,12 +5,18 @@ import {
   List,
   ListItemButton,
   ListItemText,
-  Toolbar,
+  Tooltip,
   Typography,
 } from '@mui/material';
+import { Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { DASHBOARD_ROLES, FIELD_ROLES, MANAGE_ROLES } from '../auth/ProtectedRoute';
+import { AssistantActivity } from '../components/AssistantActivity';
+import { NotificationBell } from '../components/NotificationBell';
+import { LoadState } from '../components/ui';
+import { useRealtime } from '../realtime/realtime';
+import { RealtimeProvider } from '../realtime/RealtimeProvider';
 
 const DRAWER_WIDTH = 232;
 
@@ -40,6 +46,27 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 export function AppShell() {
+  return (
+    <RealtimeProvider>
+      <Shell />
+    </RealtimeProvider>
+  );
+}
+
+function ConnectionDot() {
+  const { connected } = useRealtime();
+  return (
+    <Tooltip title={connected ? 'Temps réel connecté' : 'Connexion temps réel en cours…'}>
+      <Box
+        role="status"
+        aria-label={connected ? 'Temps réel connecté' : 'Temps réel déconnecté'}
+        sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: connected ? '#1F7A4C' : '#B86E00', mx: 1 }}
+      />
+    </Tooltip>
+  );
+}
+
+function Shell() {
   const { user, logout, hasAnyRole } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -134,10 +161,31 @@ export function AppShell() {
         </Box>
       </Drawer>
 
-      <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, md: 3.5 }, minWidth: 0 }}>
-        <Toolbar sx={{ display: { md: 'none' } }} />
-        <Box sx={{ maxWidth: 1180, mx: 'auto' }}>
-          <Outlet />
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
+        <Box
+          sx={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 10,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 1,
+            px: { xs: 2, md: 3.5 },
+            py: 0.75,
+            bgcolor: 'rgba(244,247,250,0.92)',
+            backdropFilter: 'blur(6px)',
+            borderBottom: '1px solid #E3E9F0',
+          }}
+        >
+          <AssistantActivity />
+          <ConnectionDot />
+          <NotificationBell />
+        </Box>
+        <Box sx={{ maxWidth: 1180, mx: 'auto', p: { xs: 2, md: 3.5 } }}>
+          <Suspense fallback={<LoadState loading error={null} />}>
+            <Outlet />
+          </Suspense>
         </Box>
       </Box>
     </Box>

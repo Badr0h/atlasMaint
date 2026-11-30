@@ -15,6 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApi, useLoad } from '../api/hooks';
 import type { WorkOrder, WorkOrderStatus } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -56,7 +57,19 @@ export function WorkOrdersPage() {
   const [starting, setStarting] = useState<WorkOrder | null>(null);
   const [assigning, setAssigning] = useState<WorkOrder | null>(null);
   const [closing, setClosing] = useState<WorkOrder | null>(null);
-  const [detailId, setDetailId] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const wo = params.get('wo');
+  const detailId = wo && /^\d+$/.test(wo) ? Number(wo) : null;
+  const setDetailId = (id: number | null) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (id === null) next.delete('wo');
+        else next.set('wo', String(id));
+        return next;
+      },
+      { replace: true },
+    );
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
