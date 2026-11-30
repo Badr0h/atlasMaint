@@ -19,6 +19,10 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 30MB
+      max-request-size: 30MB
 
 atlasmaint:
   jwt:
@@ -30,6 +34,17 @@ atlasmaint:
     hourly-rate: ${HOURLY_RATE:250}
   preventive:
     cron: ${PREVENTIVE_CRON:0 0 6 * * *}
+  knowledge:
+    enabled: ${KNOWLEDGE_ENABLED:true}
+    ollama-base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    chat-model: ${OLLAMA_CHAT_MODEL:qwen2.5:7b}
+    embedding-model: ${OLLAMA_EMBEDDING_MODEL:bge-m3}
+    embedding-num-gpu: ${OLLAMA_EMBEDDING_NUM_GPU:0}
+    similarity-threshold: ${RAG_SIMILARITY_THRESHOLD:0.55}
+    top-k: ${RAG_TOP_K:5}
+    corpus-path: ${CORPUS_PATH:../corpus/atlasdc}
+    evaluation-file: ${RAG_EVAL_FILE:../corpus/eval/questions.json}
+    auto-ingest: ${CORPUS_AUTO_INGEST:true}
 
 springdoc:
   api-docs:
