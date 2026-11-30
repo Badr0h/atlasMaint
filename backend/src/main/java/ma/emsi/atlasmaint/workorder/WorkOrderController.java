@@ -2,7 +2,9 @@ package ma.emsi.atlasmaint.workorder;
 
 import jakarta.validation.Valid;
 import java.util.List;
+import ma.emsi.atlasmaint.redundancy.RedundancyGuardService.GuardEvaluation;
 import ma.emsi.atlasmaint.security.Roles;
+import ma.emsi.atlasmaint.workorder.WorkOrderDtos.OverrideRequest;
 import ma.emsi.atlasmaint.workorder.WorkOrderDtos.AssignRequest;
 import ma.emsi.atlasmaint.workorder.WorkOrderDtos.CloseRequest;
 import ma.emsi.atlasmaint.workorder.WorkOrderDtos.CreateRequest;
@@ -61,6 +63,18 @@ public class WorkOrderController {
     @PreAuthorize(Roles.FIELD)
     public WorkOrderDto start(@PathVariable Long id, @RequestBody(required = false) StartRequest req) {
         return service.start(id, req != null && Boolean.TRUE.equals(req.confirmWarning()));
+    }
+
+    @GetMapping("/work-orders/{id}/guard")
+    @PreAuthorize(Roles.FIELD)
+    public GuardEvaluation guard(@PathVariable Long id) {
+        return service.guard(id);
+    }
+
+    @PostMapping("/work-orders/{id}/override")
+    @PreAuthorize(Roles.MANAGER_ONLY)
+    public WorkOrderDto override(@PathVariable Long id, @Valid @RequestBody OverrideRequest req) {
+        return service.overrideAndStart(id, req.justification());
     }
 
     @PostMapping("/work-orders/{id}/close")

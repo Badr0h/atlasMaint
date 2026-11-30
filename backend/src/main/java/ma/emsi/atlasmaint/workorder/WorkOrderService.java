@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.Year;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import ma.emsi.atlasmaint.asset.AssetRepositories.EquipmentRepository;
 import ma.emsi.atlasmaint.asset.Equipment;
 import ma.emsi.atlasmaint.audit.AuditService;
@@ -16,6 +17,13 @@ import ma.emsi.atlasmaint.common.DomainEvents.WorkOrderClosed;
 import ma.emsi.atlasmaint.common.NotFoundException;
 import ma.emsi.atlasmaint.notification.NotificationService;
 import ma.emsi.atlasmaint.preventive.MaintenancePlan;
+import ma.emsi.atlasmaint.redundancy.RedundancyGuardService;
+import ma.emsi.atlasmaint.redundancy.RedundancyGuardService.GuardEvaluation;
+import ma.emsi.atlasmaint.redundancy.RedundancyOverride;
+import ma.emsi.atlasmaint.redundancy.RedundancyRepositories.RedundancyOverrideRepository;
+import ma.emsi.atlasmaint.redundancy.RedundancyRule;
+import ma.emsi.atlasmaint.redundancy.RedundancyRule.Decision;
+import ma.emsi.atlasmaint.redundancy.RedundancyRule.Verdict;
 import ma.emsi.atlasmaint.security.CurrentUser;
 import ma.emsi.atlasmaint.stock.StockRepositories.StockMovementRepository;
 import ma.emsi.atlasmaint.stock.StockService;
@@ -56,6 +64,8 @@ public class WorkOrderService {
     private final NotificationService notifications;
     private final ApplicationEventPublisher events;
     private final JdbcTemplate jdbc;
+    private final RedundancyGuardService guard;
+    private final RedundancyOverrideRepository overrides;
     private final BigDecimal hourlyRate;
 
     public WorkOrderService(
@@ -70,8 +80,12 @@ public class WorkOrderService {
             NotificationService notifications,
             ApplicationEventPublisher events,
             JdbcTemplate jdbc,
+            RedundancyGuardService guard,
+            RedundancyOverrideRepository overrides,
             @Value("${atlasmaint.maintenance.hourly-rate:250}") BigDecimal hourlyRate
     ) {
+        this.guard = guard;
+        this.overrides = overrides;
         this.workOrders = workOrders;
         this.interventions = interventions;
         this.failureCodes = failureCodes;
@@ -108,7 +122,7 @@ public class WorkOrderService {
                         .map(m -> new PartUsed(m.getPart().getReference(), m.getPart().getName(), m.getQuantity(), m.getUnitCost()))
                         .toList()
         )).orElse(null);
-        return new WorkOrderDetail(WorkOrderDto.of(w), intervention, List.of());
+        return new WorkOrderDetail(WorkOrderDto.of(w), intervention, guard.conflicts(w));
     }
 
     @Transactional
@@ -130,6 +144,12 @@ public class WorkOrderService {
         audit.log("WO_CREATED", "WorkOrder", w.getId(), w.getReference() + " sur " + e.getCode());
         if (req.assigneeId() != null) {
             doAssign(w, req.assigneeId());
+        }
+        List<String> conflicts = guard.conflicts(w);
+        if (!conflicts.isEmpty()) {
+            audit.log("PLANNING_CONFLICT", "WorkOrder", w.getId(), String.join(" ; ", conflicts));
+            notifications.toRole(NotificationService.MANAGERS, "PLANNING_CONFLICT",
+                    "Conflit de planification pour " + w.getReference() + " : " + String.join(" ; ", conflicts));
         }
         return WorkOrderDto.of(w);
     }
@@ -160,24 +180,71 @@ public class WorkOrderService {
         return WorkOrderDto.of(w);
     }
 
+    @Transactional(readOnly = true)
+    public GuardEvaluation guard(Long id) {
+        return guard.evaluate(find(id));
+    }
+
+    /** Passage « en cours » : déclenche le garde-fou de redondance (CDC FA3 / FA9). */
     @Transactional
     public WorkOrderDto start(Long id, boolean confirmWarning) {
         WorkOrder w = find(id);
         if (w.getStatus() != WorkOrder.Status.CREATED && w.getStatus() != WorkOrder.Status.ASSIGNED) {
             throw new BusinessException("INVALID_TRANSITION", "L'OT " + w.getReference() + " ne peut pas être démarré (" + w.getStatus() + ")");
         }
+        GuardEvaluation eval = guard.evaluate(w);
+        Decision decision = RedundancyRule.decide(eval.verdict(), confirmWarning, eval.overrideGranted());
+        Map<String, Object> details = Map.of("evaluation", eval);
+        if (decision == Decision.BLOCKED) {
+            audit.logIndependent("GUARD_BLOCKED", "WorkOrder", w.getId(), w.getReference() + " : " + eval.message());
+            throw new BusinessException("REDUNDANCY_BLOCKED", eval.message(), details);
+        }
+        if (decision == Decision.NEEDS_CONFIRMATION) {
+            throw new BusinessException("REDUNDANCY_WARNING", eval.message(), details);
+        }
+
         if (w.getAssignee() == null) {
             w.setAssignee(CurrentUser.get());
+            w.setStatus(WorkOrder.Status.ASSIGNED);
         }
+        w.setGuardVerdict(eval.verdict().name());
         w.setStatus(WorkOrder.Status.IN_PROGRESS);
         w.setStartedAt(Instant.now());
         Equipment e = w.getEquipment();
         if (w.isRequiresOutage()) {
             e.setStatus(Equipment.Status.IN_MAINTENANCE);
         }
-        audit.log("WO_STARTED", "WorkOrder", w.getId(), w.getReference());
+        audit.log("WO_STARTED", "WorkOrder", w.getId(), w.getReference() + " verdict " + eval.verdict()
+                + (eval.overrideGranted() ? " (dérogation)" : ""));
+        if (eval.verdict() == Verdict.ORANGE) {
+            audit.log("GUARD_WARNING_ACCEPTED", "WorkOrder", w.getId(), eval.message());
+        }
+        if (eval.verdict() != Verdict.VERT) {
+            notifications.toRole(NotificationService.MANAGERS, "GUARD_" + eval.verdict(),
+                    w.getReference() + " démarré en " + eval.verdict() + " sur " + eval.groupCode());
+        }
         publishAvailability(e);
         return WorkOrderDto.of(w);
+    }
+
+    /** Dérogation motivée : réservée au responsable maintenance, uniquement sur verdict ROUGE. */
+    @Transactional
+    public WorkOrderDto overrideAndStart(Long id, String justification) {
+        WorkOrder w = find(id);
+        GuardEvaluation eval = guard.evaluate(w);
+        if (eval.verdict() != Verdict.ROUGE) {
+            throw new BusinessException("OVERRIDE_NOT_NEEDED", "Dérogation inutile : verdict " + eval.verdict());
+        }
+        if (eval.overrideGranted()) {
+            throw new BusinessException("OVERRIDE_EXISTS", "Une dérogation existe déjà pour " + w.getReference());
+        }
+        if (justification == null || justification.trim().length() < 15) {
+            throw new IllegalArgumentException("Le motif de dérogation doit faire au moins 15 caractères");
+        }
+        overrides.save(new RedundancyOverride(w, CurrentUser.get(), justification.trim(), eval.verdict().name()));
+        audit.log("REDUNDANCY_OVERRIDE", "WorkOrder", w.getId(), w.getReference() + " sur " + eval.groupCode()
+                + " : " + justification.trim());
+        return start(id, true);
     }
 
     @Transactional
