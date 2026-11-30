@@ -20,10 +20,14 @@ import { useMemo, useState } from 'react';
 import { useApi, useLoad } from '../api/hooks';
 import type { EquipmentStatus, GroupState } from '../api/types';
 import {
+  CATEGORY_LABELS,
+  CRITICALITY_LABELS,
   EQUIPMENT_STATUS_LABELS,
   EquipmentStatusTag,
   fmt,
+  label,
   LoadState,
+  MODE_LABELS,
   Mono,
   PageHeader,
   Section,
@@ -88,12 +92,12 @@ export function PatrimoinePage() {
               size="small"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              sx={{ width: 140 }}
+              sx={{ width: 210 }}
             >
               <MenuItem value="ALL">Toutes familles</MenuItem>
               {categories.map((c) => (
                 <MenuItem key={c} value={c}>
-                  {c}
+                  {label(CATEGORY_LABELS, c)}
                 </MenuItem>
               ))}
             </TextField>
@@ -125,7 +129,7 @@ export function PatrimoinePage() {
                 <TableCell>
                   <Mono>{e.groupCode ?? '—'}</Mono>
                 </TableCell>
-                <TableCell>{e.criticality}</TableCell>
+                <TableCell>{label(CRITICALITY_LABELS, e.criticality)}</TableCell>
                 <TableCell>
                   <EquipmentStatusTag status={e.status} />
                 </TableCell>
@@ -157,7 +161,7 @@ function GroupCard({ group }: { group: GroupState }) {
         <Typography className="mono" sx={{ fontSize: '1.4rem', fontWeight: 700, mt: 0.5 }}>
           {group.availableCount}/{group.totalCount}
           <Typography component="span" className="mono" color="text.secondary" sx={{ fontSize: '0.8rem', ml: 1 }}>
-            N={group.requiredCount} · {group.mode}
+            N={group.requiredCount} · {label(MODE_LABELS, group.mode)}
           </Typography>
         </Typography>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.75 }}>

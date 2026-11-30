@@ -67,7 +67,7 @@ export function LoadState({ loading, error }: { loading: boolean; error: string 
 
 export function Mono({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
   return (
-    <Typography component="span" className="mono" sx={{ fontSize: '0.84rem', fontWeight: strong ? 600 : 400 }}>
+    <Typography component="span" className="mono" sx={{ fontSize: '0.84rem', fontWeight: strong ? 600 : 400, whiteSpace: 'nowrap' }}>
       {children}
     </Typography>
   );
@@ -156,6 +156,53 @@ export function SimpleTag({ label, tone = 'neutral' }: { label: string; tone?: '
   return <Tag color={color} label={label} />;
 }
 
+export const MODE_LABELS: Record<string, string> = { N: 'N', N_PLUS_1: 'N+1', N_PLUS_2: 'N+2', TWO_N: '2N' };
+
+export const CRITICALITY_LABELS: Record<string, string> = PRIORITY_LABELS;
+
+export const CATEGORY_LABELS: Record<string, string> = {
+  CRAH: 'Climatisation (CRAH)',
+  CHILLER: "Groupe d'eau glacée",
+  GENSET: 'Groupe électrogène',
+  UPS: 'Onduleur',
+};
+
+export const DOC_TYPE_LABELS: Record<string, string> = {
+  MANUAL: 'Manuel',
+  PROCEDURE: 'Procédure',
+  SAFETY: 'Sécurité',
+  POLICY: 'Politique',
+  PLAN: 'Plan',
+  REPORT: 'RETEX',
+};
+
+export const NOTIFICATION_LABELS: Record<string, string> = {
+  REDUNDANCY_VERT: 'Redondance rétablie',
+  REDUNDANCY_ORANGE: 'Redondance sans marge',
+  REDUNDANCY_ROUGE: 'Redondance insuffisante',
+  GUARD_ORANGE: 'Démarrage confirmé (orange)',
+  GUARD_ROUGE: 'Dérogation garde-fou',
+  PLANNING_CONFLICT: 'Conflit de planning',
+  WO_ASSIGNED: 'OT assigné',
+  STOCK_LOW: 'Stock bas',
+  PREVENTIVE_DUE: 'Préventif échu',
+};
+
+export const ENTITY_LABELS: Record<string, string> = {
+  WorkOrder: 'OT',
+  Equipment: 'Équipement',
+  SparePart: 'Pièce',
+  User: 'Utilisateur',
+  KnowledgeDocument: 'Document',
+  RedundancyGroup: 'Groupe',
+  MaintenancePlan: 'Plan préventif',
+};
+
+export const label = (map: Record<string, string>, code?: string | null) => (code ? (map[code] ?? code) : '—');
+
+// U+202F (narrow no-break space, fr-FR grouping) is missing from the Outfit font.
+const nbsp = (s: string) => s.replace(/\u202f/g, '\u00a0');
+
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' });
 const madFmt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
@@ -164,6 +211,6 @@ const numFmt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 export const fmt = {
   dateTime: (v?: string | null) => (v ? dateFmt.format(new Date(v)) : '—'),
   day: (v?: string | null) => (v ? dayFmt.format(new Date(v)) : '—'),
-  mad: (v?: number | null) => (v == null ? '—' : `${madFmt.format(v)} MAD`),
-  num: (v?: number | null, unit = '') => (v == null ? '—' : `${numFmt.format(v)}${unit}`),
+  mad: (v?: number | null) => (v == null ? '—' : `${nbsp(madFmt.format(v))}\u00a0MAD`),
+  num: (v?: number | null, unit = '') => (v == null ? '—' : `${nbsp(numFmt.format(v))}${unit.replace(' ', '\u00a0')}`),
 };

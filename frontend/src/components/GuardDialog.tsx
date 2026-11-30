@@ -16,7 +16,7 @@ import { ApiError } from '../api/client';
 import { useApi } from '../api/hooks';
 import type { GuardEvaluation, Verdict, WorkOrder } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { LoadState } from './ui';
+import { label, LoadState, MODE_LABELS } from './ui';
 import { VerdictChip } from './VerdictChip';
 
 const BANNER: Record<Verdict, { bg: string; border: string; title: string }> = {
@@ -116,7 +116,7 @@ export function GuardDialog({ workOrder, onClose, onStarted }: Props) {
             {evaluation.groupCode ? (
               <Box>
                 <Typography variant="caption" color="text.secondary">
-                  Groupe {evaluation.groupCode} · {evaluation.groupName} · mode {evaluation.mode}
+                  Groupe {evaluation.groupCode} · {evaluation.groupName} · mode {label(MODE_LABELS, evaluation.mode)}
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 3, my: 1.25 }}>
                   <Figure label="Besoin N" value={evaluation.requiredCount} />

@@ -28,7 +28,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import { useEffect, useState } from 'react';
 import { useApi, useLoad } from '../api/hooks';
 import type { AdminUser, EvaluationResult, RoleOption } from '../api/types';
-import { fmt, LoadState, Mono, PageHeader, Section, SimpleTag } from '../components/ui';
+import { DOC_TYPE_LABELS, fmt, label, LoadState, Mono, PageHeader, Section, SimpleTag } from '../components/ui';
 
 export function AdminPage() {
   const [tab, setTab] = useState<'users' | 'corpus'>('users');
@@ -296,7 +296,7 @@ function CorpusTab() {
           <TextField select size="small" label="Type" value={docType} onChange={(e) => setDocType(e.target.value)} sx={{ width: 140 }}>
             {DOC_TYPES.map((t) => (
               <MenuItem key={t} value={t}>
-                {t}
+                {DOC_TYPE_LABELS[t]}
               </MenuItem>
             ))}
           </TextField>
@@ -357,7 +357,7 @@ function CorpusTab() {
                 <TableCell>
                   <Mono>{d.fileName}</Mono>
                 </TableCell>
-                <TableCell>{d.docType}</TableCell>
+                <TableCell>{label(DOC_TYPE_LABELS, d.docType)}</TableCell>
                 <TableCell>
                   <SimpleTag label={d.source} tone={d.source === 'REPORT' ? 'good' : d.source === 'UPLOAD' ? 'info' : 'neutral'} />
                 </TableCell>

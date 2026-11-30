@@ -15,7 +15,7 @@ import {
 import { useMemo, useState } from 'react';
 import { useLoad } from '../api/hooks';
 import type { KpiReport } from '../api/types';
-import { fmt, LoadState, Mono, PageHeader, Section } from '../components/ui';
+import { CATEGORY_LABELS, fmt, label, LoadState, Mono, PageHeader, Section } from '../components/ui';
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const monthLabel = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] ?? ym;
@@ -143,7 +143,7 @@ function Dashboard({ k }: { k: KpiReport }) {
                     {r.name}
                   </Typography>
                 </TableCell>
-                <TableCell>{r.category}</TableCell>
+                <TableCell>{label(CATEGORY_LABELS, r.category)}</TableCell>
                 <TableCell align="right">
                   <Mono>{r.failures}</Mono>
                 </TableCell>

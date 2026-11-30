@@ -1,7 +1,7 @@
 import { Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { useLoad } from '../api/hooks';
-import { fmt, LoadState, Mono, PageHeader, Section, SimpleTag } from '../components/ui';
+import { ENTITY_LABELS, fmt, label, LoadState, Mono, PageHeader, Section, SimpleTag } from '../components/ui';
 
 const TONE: Record<string, 'bad' | 'warn' | 'good' | 'info'> = {
   GUARD_BLOCKED: 'bad',
@@ -64,7 +64,7 @@ export function AuditPage() {
                 </TableCell>
                 <TableCell>
                   <Mono>
-                    {l.entityType}
+                    {label(ENTITY_LABELS, l.entityType)}
                     {l.entityId ? ` #${l.entityId}` : ''}
                   </Mono>
                 </TableCell>

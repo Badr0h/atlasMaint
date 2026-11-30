@@ -2,7 +2,7 @@ import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { useApi, useLoad } from '../api/hooks';
 import { useAuth } from '../auth/AuthContext';
-import { fmt, Mono, PageHeader, Section, WorkOrderStatusTag } from '../components/ui';
+import { fmt, label, Mono, NOTIFICATION_LABELS, PageHeader, Section, WorkOrderStatusTag } from '../components/ui';
 import { VerdictChip, VerdictStripe } from '../components/VerdictChip';
 
 const DEMO_STEPS = [
@@ -23,6 +23,9 @@ export function HomePage() {
   const open = (orders.data ?? []).filter((o) => o.status !== 'DONE' && o.status !== 'CANCELLED');
   const unread = (notifications.data ?? []).filter((n) => !n.read);
   const degraded = (groups.data ?? []).filter((g) => g.state !== 'VERT');
+  const insufficient = degraded.filter((g) => g.state === 'ROUGE');
+  const noMargin = degraded.filter((g) => g.state === 'ORANGE');
+  const codes = (list: typeof degraded) => list.map((g) => g.code).join(', ');
 
   async function markRead(id: number) {
     await api.notifications.read(id);
@@ -36,7 +39,12 @@ export function HomePage() {
         subtitle={
           degraded.length === 0
             ? 'Tous les groupes de redondance disposent de leur marge de secours.'
-            : `${degraded.length} groupe(s) sans marge : ${degraded.map((g) => g.code).join(', ')}.`
+            : [
+                insufficient.length > 0 && `Capacité insuffisante : ${codes(insufficient)}.`,
+                noMargin.length > 0 && `Sans marge de secours : ${codes(noMargin)}.`,
+              ]
+                .filter(Boolean)
+                .join(' ')
         }
       />
 
@@ -135,8 +143,8 @@ export function HomePage() {
               }}
             >
               <Box sx={{ flex: 1 }}>
-                <Typography variant="caption" className="mono" color="text.secondary">
-                  {n.kind}
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                  {label(NOTIFICATION_LABELS, n.kind)}
                   {n.createdAt ? ` · ${fmt.dateTime(n.createdAt)}` : ''}
                 </Typography>
                 <Typography variant="body2">{n.message}</Typography>
