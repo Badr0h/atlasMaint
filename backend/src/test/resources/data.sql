@@ -25,3 +25,9 @@ INSERT INTO redundancy_groups (code, name, mode, required_count, zone_id) SELECT
 INSERT INTO equipments (code, name, zone_id, model_id, redundancy_group_id, status, criticality)
 SELECT c.code, c.code, z.id, m.id, g.id, 'OPERATIONAL', 'HIGH'
 FROM (VALUES ('CRAH-11'), ('CRAH-12'), ('CRAH-13')) AS c(code), zones z, equipment_models m, redundancy_groups g;
+
+INSERT INTO equipments (code, name, zone_id, model_id, status, criticality)
+SELECT 'CRAH-90', 'CRAH hors groupe', z.id, m.id, 'OPERATIONAL', 'MEDIUM' FROM zones z, equipment_models m;
+INSERT INTO failure_codes (code, label, category) VALUES ('CLIM-VENTIL', 'Défaut ventilateur EC', 'COOLING');
+INSERT INTO spare_parts (reference, name, model_id, unit_cost, quantity_on_hand, min_quantity)
+SELECT 'VENT-EC-CRV', 'Ventilateur EC', id, 8900.00, 2, 1 FROM equipment_models;
