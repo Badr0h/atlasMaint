@@ -93,6 +93,9 @@ public final class WorkOrderDtos {
     public record StartRequest(Boolean confirmWarning) {
     }
 
+    public record OverrideRequest(@NotBlank String justification) {
+    }
+
     public record PartLine(@NotNull Long partId, @Min(1) int quantity) {
     }
 
