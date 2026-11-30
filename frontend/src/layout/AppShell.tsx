@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { DASHBOARD_ROLES, FIELD_ROLES, MANAGE_ROLES } from '../auth/ProtectedRoute';
 
 const DRAWER_WIDTH = 232;
 
@@ -21,12 +22,22 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Accueil', to: '/' },
-  { label: 'Patrimoine', to: '/patrimoine', roles: ['ADMIN', 'MAINTENANCE_MANAGER', 'TECHNICIAN'] },
-  { label: 'Ordres de travail', to: '/ordres', roles: ['ADMIN', 'MAINTENANCE_MANAGER', 'TECHNICIAN'] },
-  { label: 'Assistant IA', to: '/assistant', roles: ['ADMIN', 'MAINTENANCE_MANAGER', 'TECHNICIAN'] },
-  { label: 'Dashboards', to: '/dashboards', roles: ['ADMIN', 'MAINTENANCE_MANAGER', 'DIRECTION'] },
+  { label: 'Patrimoine', to: '/patrimoine', roles: FIELD_ROLES },
+  { label: 'Ordres de travail', to: '/ordres', roles: FIELD_ROLES },
+  { label: 'Préventif', to: '/preventif', roles: FIELD_ROLES },
+  { label: 'Pièces de rechange', to: '/stock', roles: FIELD_ROLES },
+  { label: 'Assistant IA', to: '/assistant', roles: FIELD_ROLES },
+  { label: 'Tableaux de bord', to: '/dashboards', roles: DASHBOARD_ROLES },
+  { label: "Journal d'audit", to: '/audit', roles: MANAGE_ROLES },
   { label: 'Administration', to: '/admin', roles: ['ADMIN'] },
 ];
+
+const ROLE_LABELS: Record<string, string> = {
+  TECHNICIAN: 'Technicien',
+  MAINTENANCE_MANAGER: 'Responsable maintenance',
+  ADMIN: 'Administrateur',
+  DIRECTION: 'Direction',
+};
 
 export function AppShell() {
   const { user, logout, hasAnyRole } = useAuth();
@@ -103,7 +114,7 @@ export function AppShell() {
         </List>
         <Box sx={{ mt: 'auto', p: 2, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
           <Typography className="mono" sx={{ fontSize: '0.72rem', color: '#8FA3B6' }}>
-            {user?.roles.join(' · ')}
+            {user?.roles.map((r) => ROLE_LABELS[r] ?? r).join(' · ')}
           </Typography>
           <Typography sx={{ fontSize: '0.85rem', color: '#E8EEF4', mt: 0.5 }}>
             {user?.fullName}

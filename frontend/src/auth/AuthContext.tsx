@@ -2,11 +2,12 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
-import { loginRequest, meRequest, type AuthUser } from '../api/client';
+import { loginRequest, meRequest, UNAUTHORIZED_EVENT, type AuthUser } from '../api/client';
 
 const STORAGE_KEY = 'atlasmaint.auth';
 
@@ -43,6 +44,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(STORAGE_KEY);
     setUser(null);
   }, []);
+
+  useEffect(() => {
+    window.addEventListener(UNAUTHORIZED_EVENT, logout);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, logout);
+  }, [logout]);
 
   const hasAnyRole = useCallback(
     (...roles: string[]) => {

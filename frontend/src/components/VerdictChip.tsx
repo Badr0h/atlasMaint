@@ -1,5 +1,5 @@
 import { Box, Typography } from '@mui/material';
-import type { Verdict } from '../maquettes/mockData';
+import type { Verdict } from '../api/types';
 
 const META: Record<Verdict, { bg: string; label: string }> = {
   VERT: { bg: '#1F7A4C', label: 'VERT' },
