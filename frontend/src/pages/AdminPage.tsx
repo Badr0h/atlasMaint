@@ -1,5 +1,5 @@
 import {
-  Alert,
+  Box,
   Paper,
   Stack,
   Table,
@@ -13,17 +13,17 @@ import { USERS_DEMO } from '../maquettes/mockData';
 
 export function AdminPage() {
   return (
-    <Stack spacing={3}>
-      <Paper sx={{ p: 3 }}>
-        <Typography variant="h5" color="primary" gutterBottom>
+    <Stack spacing={2.5}>
+      <Box>
+        <Typography variant="h4" gutterBottom>
           Administration
         </Typography>
-        <Typography color="text.secondary" sx={{ mb: 2 }}>
-          Maquette S2 — utilisateurs, rôles et (plus tard) corpus documentaire RAG.
+        <Typography color="text.secondary">
+          Comptes démo et rôles. Le corpus RAG sera branché en module B.
         </Typography>
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Mot de passe démo commun : <b>AtlasMaint2026!</b>
-        </Alert>
+      </Box>
+
+      <Paper sx={{ p: 0, overflow: 'hidden' }}>
         <Table size="small">
           <TableHead>
             <TableRow>
@@ -36,20 +36,18 @@ export function AdminPage() {
             {USERS_DEMO.map((u) => (
               <TableRow key={u.email}>
                 <TableCell>{u.name}</TableCell>
-                <TableCell>{u.email}</TableCell>
-                <TableCell>{u.roles}</TableCell>
+                <TableCell className="mono">{u.email}</TableCell>
+                <TableCell className="mono">{u.roles}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </Paper>
-      <Paper sx={{ p: 3 }}>
-        <Typography variant="h6" color="primary" gutterBottom>
-          Corpus RAG (à venir)
-        </Typography>
+
+      <Paper sx={{ p: 2.5 }}>
+        <Typography sx={{ fontWeight: 600, mb: 0.5 }}>Corpus documentaire</Typography>
         <Typography variant="body2" color="text.secondary">
-          Upload PDF/DOCX, rattachement au modèle d’équipement, indexation pgvector — livré en
-          module B (S5).
+          Upload PDF/DOCX et indexation pgvector — S5. Mot de passe démo : AtlasMaint2026!
         </Typography>
       </Paper>
     </Stack>
