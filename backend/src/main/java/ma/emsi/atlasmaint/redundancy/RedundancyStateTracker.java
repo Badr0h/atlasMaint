@@ -62,7 +62,8 @@ public class RedundancyStateTracker {
         if (open.isPresent() && state != Verdict.VERT) {
             String code = groups.findById(groupId).map(RedundancyGroup::getCode).orElse("#" + groupId);
             notifications.toRole(NotificationService.MANAGERS, "REDUNDANCY_" + state,
-                    "Groupe " + code + " passé en " + state + " (était " + open.get().getState() + ")");
+                    "Groupe " + code + " passé en " + state + " (était " + open.get().getState() + ")",
+                    "/patrimoine?group=" + code);
         }
     }
 }

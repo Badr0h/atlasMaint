@@ -1,5 +1,7 @@
 package ma.emsi.atlasmaint.knowledge.infrastructure.ai;
 
+import java.util.List;
+import java.util.function.Consumer;
 import ma.emsi.atlasmaint.knowledge.domain.port.LlmProviderPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,10 +20,16 @@ public class OllamaLlmAdapter implements LlmProviderPort {
 
     @Override
     public String complete(String systemPrompt, String userPrompt) {
+        return stream(systemPrompt, List.of(), userPrompt, token -> { });
+    }
+
+    @Override
+    public String stream(String systemPrompt, List<Turn> history, String userPrompt, Consumer<String> onToken) {
         long start = System.nanoTime();
-        String content = ollama.chat(systemPrompt, userPrompt);
-        log.info("LLM complete: promptChars={}, responseChars={}, durationMs={}",
-                systemPrompt.length() + userPrompt.length(), content.length(), (System.nanoTime() - start) / 1_000_000L);
+        String content = ollama.chatStream(systemPrompt, history, userPrompt, onToken);
+        log.info("LLM : promptChars={}, historyTurns={}, responseChars={}, durationMs={}",
+                systemPrompt.length() + userPrompt.length(), history.size(), content.length(),
+                (System.nanoTime() - start) / 1_000_000L);
         return content;
     }
 }

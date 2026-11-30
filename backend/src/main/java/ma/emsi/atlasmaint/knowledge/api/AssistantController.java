@@ -7,20 +7,22 @@ import jakarta.validation.constraints.Size;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import ma.emsi.atlasmaint.common.NotFoundException;
 import ma.emsi.atlasmaint.knowledge.KnowledgeProperties;
-import ma.emsi.atlasmaint.knowledge.application.RagAssistUseCase;
-import ma.emsi.atlasmaint.knowledge.application.RagAssistUseCase.AssistAnswer;
+import ma.emsi.atlasmaint.knowledge.application.AssistantJobService;
+import ma.emsi.atlasmaint.knowledge.application.AssistantJobService.ConversationDetail;
+import ma.emsi.atlasmaint.knowledge.application.AssistantJobService.ConversationDto;
+import ma.emsi.atlasmaint.knowledge.application.AssistantJobService.MessageDto;
+import ma.emsi.atlasmaint.knowledge.application.AssistantWarmup;
 import ma.emsi.atlasmaint.knowledge.application.SuggestCauseService;
 import ma.emsi.atlasmaint.knowledge.application.SuggestCauseService.CauseSuggestion;
-import ma.emsi.atlasmaint.knowledge.domain.model.ChatHistory;
-import ma.emsi.atlasmaint.knowledge.domain.model.KnowledgeRepositories.ChatHistoryRepository;
 import ma.emsi.atlasmaint.knowledge.infrastructure.ai.OllamaClient;
 import ma.emsi.atlasmaint.security.CurrentUser;
 import ma.emsi.atlasmaint.security.Roles;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,53 +36,70 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize(Roles.FIELD)
 public class AssistantController {
 
-    public record AskRequest(@NotBlank @Size(max = 2000) String question, Long equipmentId, Long workOrderId) {
+    public record AskRequest(@NotBlank @Size(max = 2000) String question, Long equipmentId, Long workOrderId,
+                             Long conversationId) {
     }
 
     public record FeedbackRequest(@Pattern(regexp = "UP|DOWN") String value) {
     }
 
-    private final RagAssistUseCase assistant;
+    private final AssistantJobService jobs;
     private final SuggestCauseService suggestions;
-    private final ChatHistoryRepository history;
     private final OllamaClient ollama;
     private final KnowledgeProperties props;
     private final JdbcTemplate jdbc;
 
     public AssistantController(
-            RagAssistUseCase assistant,
+            AssistantJobService jobs,
             SuggestCauseService suggestions,
-            ChatHistoryRepository history,
             OllamaClient ollama,
             KnowledgeProperties props,
             JdbcTemplate jdbc
     ) {
-        this.assistant = assistant;
+        this.jobs = jobs;
         this.suggestions = suggestions;
-        this.history = history;
         this.ollama = ollama;
         this.props = props;
         this.jdbc = jdbc;
     }
 
+    /** Enregistre la question et rend la main immédiatement (202) ; la réponse arrive par le flux SSE. */
     @PostMapping("/ask")
-    public AssistAnswer ask(@Valid @RequestBody AskRequest req) {
-        return assistant.ask(req.question().strip(), req.equipmentId(), req.workOrderId(), CurrentUser.get().getId());
+    public ResponseEntity<MessageDto> ask(@Valid @RequestBody AskRequest req) {
+        MessageDto m = jobs.ask(CurrentUser.get().getId(), req.question().strip(), req.equipmentId(), req.workOrderId(),
+                req.conversationId());
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(m);
     }
 
-    @GetMapping("/history")
-    public List<ChatHistory> history() {
-        return history.findTop30ByUserIdOrderByCreatedAtDesc(CurrentUser.get().getId());
+    @GetMapping("/conversations")
+    public List<ConversationDto> conversations() {
+        return jobs.conversations(CurrentUser.get().getId());
     }
 
-    @PostMapping("/history/{id}/feedback")
-    @Transactional
-    public ChatHistory feedback(@PathVariable Long id, @Valid @RequestBody FeedbackRequest req) {
-        ChatHistory h = history.findById(id)
-                .filter(x -> CurrentUser.get().getId().equals(x.getUserId()))
-                .orElseThrow(() -> NotFoundException.of("Échange", id));
-        h.setFeedback(req.value());
-        return h;
+    @GetMapping("/conversations/{id}")
+    public ConversationDetail conversation(@PathVariable Long id) {
+        return jobs.conversation(CurrentUser.get().getId(), id);
+    }
+
+    @DeleteMapping("/conversations/{id}")
+    public ResponseEntity<Void> deleteConversation(@PathVariable Long id) {
+        jobs.delete(CurrentUser.get().getId(), id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/messages/{id}")
+    public MessageDto message(@PathVariable Long id) {
+        return jobs.message(CurrentUser.get().getId(), id);
+    }
+
+    @PostMapping("/messages/{id}/feedback")
+    public MessageDto feedback(@PathVariable Long id, @Valid @RequestBody FeedbackRequest req) {
+        return jobs.feedback(CurrentUser.get().getId(), id, req.value());
+    }
+
+    @GetMapping("/suggestions")
+    public List<String> suggestions() {
+        return AssistantWarmup.SUGGESTIONS;
     }
 
     @GetMapping("/suggest-causes")

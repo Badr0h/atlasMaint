@@ -1,6 +1,7 @@
 package ma.emsi.atlasmaint.notification;
 
-import java.util.List;
+import java.util.Map;
+import ma.emsi.atlasmaint.notification.NotificationService.Inbox;
 import ma.emsi.atlasmaint.security.CurrentUser;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,13 +21,18 @@ public class NotificationController {
     }
 
     @GetMapping
-    public List<Notification> mine() {
-        return service.forUser(CurrentUser.get());
+    public Inbox mine() {
+        return service.inbox(CurrentUser.get().getId());
     }
 
     @PostMapping("/{id}/read")
     public ResponseEntity<Void> read(@PathVariable Long id) {
-        service.markRead(id);
+        service.markRead(id, CurrentUser.get().getId());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/read-all")
+    public Map<String, Integer> readAll() {
+        return Map.of("updated", service.markAllRead(CurrentUser.get().getId()));
     }
 }

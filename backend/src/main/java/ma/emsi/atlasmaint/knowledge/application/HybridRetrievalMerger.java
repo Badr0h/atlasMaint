@@ -31,6 +31,21 @@ public final class HybridRetrievalMerger {
         return ids.stream().limit(topK).map(best::get).toList();
     }
 
+    /** Garde l'ordre mais limite le nombre d'extraits par document, pour croiser les sources (procédure + RETEX...). */
+    public static List<RetrievedChunk> diversify(List<RetrievedChunk> ranked, int topK, int maxPerDocument) {
+        Map<Long, Integer> perDoc = new HashMap<>();
+        List<RetrievedChunk> out = new ArrayList<>();
+        for (RetrievedChunk c : ranked) {
+            if (out.size() == topK) {
+                break;
+            }
+            if (perDoc.merge(c.documentId(), 1, Integer::sum) <= maxPerDocument) {
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
     private static void accumulate(List<RetrievedChunk> results, Map<Long, Double> rrf, Map<Long, RetrievedChunk> best) {
         for (int rank = 0; rank < results.size(); rank++) {
             RetrievedChunk c = results.get(rank);

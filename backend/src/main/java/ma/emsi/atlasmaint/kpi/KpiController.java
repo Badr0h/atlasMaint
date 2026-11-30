@@ -21,7 +21,7 @@ public class KpiController {
         this.service = service;
     }
 
-    /** Par défaut : les 6 derniers mois (CDC §6). */
+    /** Par défaut : les 6 derniers mois civils, mois en cours inclus (CDC §6). */
     @GetMapping
     @PreAuthorize(Roles.DASHBOARD)
     public KpiReport report(
@@ -29,7 +29,7 @@ public class KpiController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
     ) {
         LocalDate end = to == null ? LocalDate.now() : to;
-        LocalDate start = from == null ? end.minusMonths(6) : from;
+        LocalDate start = from == null ? end.withDayOfMonth(1).minusMonths(5) : from;
         if (start.isAfter(end)) {
             throw new BusinessException("INVALID_PERIOD", "La date de début doit précéder la date de fin");
         }

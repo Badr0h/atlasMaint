@@ -2,6 +2,8 @@ package ma.emsi.atlasmaint.knowledge.domain.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -9,9 +11,12 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+/** Un échange question / réponse ; traité en arrière-plan (PENDING → RUNNING → DONE ou FAILED). */
 @Entity
 @Table(name = "chat_history")
 public class ChatHistory {
+
+    public enum Status { PENDING, RUNNING, DONE, FAILED }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -19,6 +24,9 @@ public class ChatHistory {
 
     @Column(name = "user_id")
     private Long userId;
+
+    @Column(name = "conversation_id")
+    private Long conversationId;
 
     @Column(name = "equipment_id")
     private Long equipmentId;
@@ -30,7 +38,7 @@ public class ChatHistory {
     private String question;
 
     @Column(nullable = false, columnDefinition = "TEXT")
-    private String answer;
+    private String answer = "";
 
     @Column(nullable = false)
     private boolean refused;
@@ -47,12 +55,25 @@ public class ChatHistory {
     @Column(length = 8)
     private String feedback;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private Status status = Status.PENDING;
+
+    /** Réponse complète sérialisée (sources, confiance...) pour réafficher l'échange à l'identique. */
+    @Column(columnDefinition = "TEXT")
+    private String payload;
+
+    @Column(name = "from_cache", nullable = false)
+    private boolean fromCache;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
     public Long getId() { return id; }
     public Long getUserId() { return userId; }
     public void setUserId(Long userId) { this.userId = userId; }
+    public Long getConversationId() { return conversationId; }
+    public void setConversationId(Long conversationId) { this.conversationId = conversationId; }
     public Long getEquipmentId() { return equipmentId; }
     public void setEquipmentId(Long equipmentId) { this.equipmentId = equipmentId; }
     public Long getWorkOrderId() { return workOrderId; }
@@ -71,5 +92,11 @@ public class ChatHistory {
     public void setLatencyMs(Long latencyMs) { this.latencyMs = latencyMs; }
     public String getFeedback() { return feedback; }
     public void setFeedback(String feedback) { this.feedback = feedback; }
+    public Status getStatus() { return status; }
+    public void setStatus(Status status) { this.status = status; }
+    public String getPayload() { return payload; }
+    public void setPayload(String payload) { this.payload = payload; }
+    public boolean isFromCache() { return fromCache; }
+    public void setFromCache(boolean fromCache) { this.fromCache = fromCache; }
     public Instant getCreatedAt() { return createdAt; }
 }

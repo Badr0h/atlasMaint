@@ -149,7 +149,8 @@ public class WorkOrderService {
         if (!conflicts.isEmpty()) {
             audit.log("PLANNING_CONFLICT", "WorkOrder", w.getId(), String.join(" ; ", conflicts));
             notifications.toRole(NotificationService.MANAGERS, "PLANNING_CONFLICT",
-                    "Conflit de planification pour " + w.getReference() + " : " + String.join(" ; ", conflicts));
+                    "Conflit de planification pour " + w.getReference() + " : " + String.join(" ; ", conflicts),
+                    workOrderLink(w));
         }
         return WorkOrderDto.of(w);
     }
@@ -221,7 +222,7 @@ public class WorkOrderService {
         }
         if (eval.verdict() != Verdict.VERT) {
             notifications.toRole(NotificationService.MANAGERS, "GUARD_" + eval.verdict(),
-                    w.getReference() + " démarré en " + eval.verdict() + " sur " + eval.groupCode());
+                    w.getReference() + " démarré en " + eval.verdict() + " sur " + eval.groupCode(), workOrderLink(w));
         }
         publishAvailability(e);
         return WorkOrderDto.of(w);
@@ -337,7 +338,12 @@ public class WorkOrderService {
         w.setStatus(WorkOrder.Status.ASSIGNED);
         audit.log("WO_ASSIGNED", "WorkOrder", w.getId(), w.getReference() + " -> " + assignee.getEmail());
         notifications.toUser(assignee.getId(), "WO_ASSIGNED",
-                "OT " + w.getReference() + " vous a été affecté : " + w.getTitle() + " (" + w.getEquipment().getCode() + ")");
+                "OT " + w.getReference() + " vous a été affecté : " + w.getTitle() + " (" + w.getEquipment().getCode() + ")",
+                workOrderLink(w));
+    }
+
+    public static String workOrderLink(WorkOrder w) {
+        return "/ordres?wo=" + w.getId();
     }
 
     private void publishAvailability(Equipment e) {

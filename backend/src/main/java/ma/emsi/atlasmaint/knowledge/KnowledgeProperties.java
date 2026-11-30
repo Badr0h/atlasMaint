@@ -18,6 +18,13 @@ public class KnowledgeProperties {
     private int timeoutSeconds = 180;
     /** bge-m3 renvoie des NaN en FP16 sur GPU Turing (RTX 20xx) : 0 force l'embedding sur CPU, null = choix d'Ollama. */
     private Integer embeddingNumGpu = 0;
+    /** Durée de maintien des modèles en mémoire Ollama entre deux requêtes (évite le rechargement de ~70 s). */
+    private String keepAlive = "30m";
+    private boolean cacheEnabled = true;
+    /** Cosinus minimal entre deux questions pour réutiliser une réponse (volontairement strict). */
+    private double cacheSimilarity = 0.96;
+    /** Nombre maximal d'extraits d'un même document dans le contexte (diversité des sources). */
+    private int maxChunksPerDocument = 3;
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
@@ -41,4 +48,12 @@ public class KnowledgeProperties {
     public void setTimeoutSeconds(int timeoutSeconds) { this.timeoutSeconds = timeoutSeconds; }
     public Integer getEmbeddingNumGpu() { return embeddingNumGpu; }
     public void setEmbeddingNumGpu(Integer embeddingNumGpu) { this.embeddingNumGpu = embeddingNumGpu; }
+    public String getKeepAlive() { return keepAlive; }
+    public void setKeepAlive(String keepAlive) { this.keepAlive = keepAlive; }
+    public boolean isCacheEnabled() { return cacheEnabled; }
+    public void setCacheEnabled(boolean cacheEnabled) { this.cacheEnabled = cacheEnabled; }
+    public double getCacheSimilarity() { return cacheSimilarity; }
+    public void setCacheSimilarity(double cacheSimilarity) { this.cacheSimilarity = cacheSimilarity; }
+    public int getMaxChunksPerDocument() { return maxChunksPerDocument; }
+    public void setMaxChunksPerDocument(int maxChunksPerDocument) { this.maxChunksPerDocument = maxChunksPerDocument; }
 }

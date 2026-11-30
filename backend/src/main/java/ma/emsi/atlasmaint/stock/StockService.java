@@ -124,7 +124,8 @@ public class StockService {
                 p.getReference() + " -" + quantity + " (" + workOrder.getReference() + ")");
         if (p.isBelowThreshold()) {
             notifications.toRole(NotificationService.MANAGERS, "STOCK_LOW",
-                    "Stock sous le seuil : " + p.getReference() + " (" + p.getQuantityOnHand() + "/" + p.getMinQuantity() + ")");
+                    "Stock sous le seuil : " + p.getReference() + " (" + p.getQuantityOnHand() + "/" + p.getMinQuantity() + ")",
+                    "/stock?part=" + p.getId());
         }
         return p.getUnitCost().multiply(BigDecimal.valueOf(quantity));
     }

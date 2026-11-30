@@ -43,7 +43,10 @@ public class PgVectorStoreAdapter implements VectorStorePort {
                 PgVectorStoreAdapter::map, vector, vector, limit);
     }
 
-    /** Recherche plein texte (français) en OU logique sur les termes significatifs de la question. */
+    /**
+     * Recherche plein texte (français, racinisation, sans accents) en OU logique sur les termes significatifs ;
+     * ts_rank_cd favorise les extraits où les termes sont proches les uns des autres.
+     */
     @Override
     public List<RetrievedChunk> searchByText(String query, int limit) {
         String tsQuery = Arrays.stream(query.toLowerCase().split("[^\\p{L}\\p{N}]+"))
@@ -53,8 +56,8 @@ public class PgVectorStoreAdapter implements VectorStorePort {
         if (tsQuery.isBlank()) {
             return List.of();
         }
-        return jdbc.query(SELECT.formatted("ts_rank(c.content_tsv, to_tsquery('french', ?))")
-                        + " WHERE c.content_tsv @@ to_tsquery('french', ?) ORDER BY similarity DESC LIMIT ?",
+        return jdbc.query(SELECT.formatted("ts_rank_cd(c.content_tsv, to_tsquery('fr_unaccent', ?), 32)")
+                        + " WHERE c.content_tsv @@ to_tsquery('fr_unaccent', ?) ORDER BY similarity DESC LIMIT ?",
                 PgVectorStoreAdapter::map, tsQuery, tsQuery, limit);
     }
 
@@ -69,7 +72,7 @@ public class PgVectorStoreAdapter implements VectorStorePort {
                 rs.getString("section"), rs.getString("content"), similarity, similarity);
     }
 
-    private static String toVectorLiteral(float[] embedding) {
+    static String toVectorLiteral(float[] embedding) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < embedding.length; i++) {
             if (i > 0) {

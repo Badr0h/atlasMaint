@@ -15,6 +15,7 @@ import ma.emsi.atlasmaint.knowledge.infrastructure.ai.OllamaClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -40,19 +41,26 @@ public class CorpusBootstrap {
     private final EquipmentModelRepository models;
     private final OllamaClient ollama;
     private final ObjectMapper json;
+    private final ApplicationEventPublisher events;
+
+    /** Publié quand le corpus de démarrage est prêt (indexé ou déjà présent). */
+    public record CorpusReady(int documents) {
+    }
 
     public CorpusBootstrap(
             KnowledgeProperties props,
             IndexKnowledgeDocumentUseCase indexer,
             EquipmentModelRepository models,
             OllamaClient ollama,
-            ObjectMapper json
+            ObjectMapper json,
+            ApplicationEventPublisher events
     ) {
         this.props = props;
         this.indexer = indexer;
         this.models = models;
         this.ollama = ollama;
         this.json = json;
+        this.events = events;
     }
 
     @Async
@@ -68,6 +76,7 @@ public class CorpusBootstrap {
         IngestReport report = ingest();
         log.info("Corpus AtlasDC : {} indexé(s), {} déjà présent(s), {} erreur(s)", report.indexed(), report.skipped(),
                 report.errors().size());
+        events.publishEvent(new CorpusReady(report.indexed() + report.skipped()));
     }
 
     public synchronized IngestReport ingest() {

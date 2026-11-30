@@ -113,7 +113,8 @@ public class PreventiveService {
             created.add(w.getReference());
             audit.log("WO_GENERATED", "WorkOrder", w.getId(), w.getReference() + " depuis plan #" + p.getId());
             notifications.toRole(NotificationService.MANAGERS, "PREVENTIVE_DUE",
-                    "Échéance préventive : " + w.getReference() + " - " + p.getTitle() + " (" + p.getEquipment().getCode() + ")");
+                    "Échéance préventive : " + w.getReference() + " - " + p.getTitle() + " (" + p.getEquipment().getCode() + ")",
+                    WorkOrderService.workOrderLink(w));
         }
         if (!created.isEmpty()) {
             log.info("OT préventifs générés : {}", created);

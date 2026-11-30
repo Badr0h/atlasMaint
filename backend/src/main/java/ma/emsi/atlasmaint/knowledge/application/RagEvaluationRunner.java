@@ -87,7 +87,9 @@ public class RagEvaluationRunner {
         for (EvalQuestion q : questions) {
             Long equipmentId = q.equipmentCode() == null ? null
                     : equipments.findByCode(q.equipmentCode()).map(Equipment::getId).orElse(null);
-            AssistAnswer a = assistant.ask(q.question(), equipmentId, null, null);
+            AssistAnswer a = assistant.answer(
+                    new RagAssistUseCase.AssistRequest(q.question(), equipmentId, null, List.of(), false),
+                    RagAssistUseCase.Listener.NONE);
             List<String> cited = a.sources().stream().map(RagAssistUseCase.Source::fileName).distinct().toList();
             boolean correct = q.answerable() ? !a.refused() && !a.unavailable() && citesExpected(q, cited) && hasKeyword(q, a.answer())
                     : a.refused();
