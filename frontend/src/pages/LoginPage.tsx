@@ -2,8 +2,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
   Stack,
   TextField,
   Typography,
@@ -36,7 +34,7 @@ export function LoginPage() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("Impossible de se connecter. Vérifiez que l'API est démarrée.");
+        setError("Connexion impossible. Vérifiez que l'API est démarrée.");
       }
     } finally {
       setLoading(false);
@@ -48,20 +46,76 @@ export function LoginPage() {
       sx={{
         minHeight: '100vh',
         display: 'grid',
-        placeItems: 'center',
-        background: 'linear-gradient(160deg, #1F3864 0%, #2E75B6 45%, #F4F7FB 45%)',
-        p: 2,
+        gridTemplateColumns: { xs: '1fr', md: '1.1fr 0.9fr' },
       }}
     >
-      <Card sx={{ width: '100%', maxWidth: 420 }}>
-        <CardContent>
-          <Stack spacing={2} component="form" onSubmit={onSubmit}>
-            <Typography variant="h4" color="primary" sx={{ fontWeight: 700 }}>
-              AtlasMaint
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Connexion au socle GMAO (JWT + rôles)
-            </Typography>
+      <Box
+        sx={{
+          display: { xs: 'none', md: 'flex' },
+          flexDirection: 'column',
+          justifyContent: 'flex-end',
+          p: 6,
+          background:
+            'linear-gradient(165deg, #0D2137 0%, #102A43 45%, #1565A8 120%)',
+          color: '#E8EEF4',
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            opacity: 0.18,
+            backgroundImage:
+              'linear-gradient(#5BA3D9 1px, transparent 1px), linear-gradient(90deg, #5BA3D9 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+            maskImage: 'linear-gradient(180deg, transparent, black 30%)',
+          }}
+        />
+        <Box className="login-rise" sx={{ position: 'relative', maxWidth: 420 }}>
+          <Typography sx={{ fontWeight: 700, fontSize: '2.75rem', letterSpacing: '-0.04em', color: '#fff' }}>
+            AtlasMaint
+          </Typography>
+          <Typography sx={{ mt: 1.5, fontSize: '1.05rem', lineHeight: 1.45, color: '#B7C7D6' }}>
+            Console de maintenance data center. Le garde-fou de redondance décide avant chaque
+            mise hors service.
+          </Typography>
+          <Stack direction="row" spacing={1} sx={{ mt: 3 }}>
+            <Box sx={{ width: 28, height: 8, bgcolor: '#1F7A4C', borderRadius: 1 }} />
+            <Box sx={{ width: 28, height: 8, bgcolor: '#B86E00', borderRadius: 1 }} />
+            <Box sx={{ width: 28, height: 8, bgcolor: '#B42318', borderRadius: 1 }} />
+          </Stack>
+        </Box>
+      </Box>
+
+      <Box
+        sx={{
+          display: 'grid',
+          placeItems: 'center',
+          p: 3,
+          bgcolor: { xs: 'transparent', md: 'rgba(255,255,255,0.55)' },
+        }}
+      >
+        <Box
+          className="login-rise"
+          component="form"
+          onSubmit={onSubmit}
+          sx={{
+            width: '100%',
+            maxWidth: 400,
+            p: { xs: 2.5, sm: 3.5 },
+            bgcolor: '#fff',
+            border: '1px solid #D7E0EA',
+          }}
+        >
+          <Typography variant="h5" sx={{ mb: 0.5 }}>
+            Connexion
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+            Identifiants JWT — rôles ADMIN, RESPONSABLE, TECHNICIEN, DIRECTION.
+          </Typography>
+          <Stack spacing={2}>
             {error && <Alert severity="error">{error}</Alert>}
             <TextField
               label="Email"
@@ -82,13 +136,12 @@ export function LoginPage() {
             <Button type="submit" variant="contained" disabled={loading} size="large">
               {loading ? 'Connexion…' : 'Se connecter'}
             </Button>
-            <Typography variant="caption" color="text.secondary">
-              Démo : admin / responsable / technicien / direction @atlasmaint.local —
-              mot de passe AtlasMaint2026!
+            <Typography className="mono" variant="caption" color="text.secondary">
+              *@atlasmaint.local · AtlasMaint2026!
             </Typography>
           </Stack>
-        </CardContent>
-      </Card>
+        </Box>
+      </Box>
     </Box>
   );
 }

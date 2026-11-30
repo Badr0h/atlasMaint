@@ -1,39 +1,39 @@
-import { Alert, Box, Paper, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack, Typography } from '@mui/material';
 import { DASHBOARD_KPIS } from '../maquettes/mockData';
 
 export function DashboardsPage() {
   return (
-    <Stack spacing={3}>
-      <Paper sx={{ p: 3 }}>
-        <Typography variant="h5" color="primary" gutterBottom>
+    <Stack spacing={2.5}>
+      <Box>
+        <Typography variant="h4" gutterBottom>
           Dashboards
         </Typography>
-        <Typography color="text.secondary" sx={{ mb: 2 }}>
-          Maquette S2 — aperçu des KPI Power BI (connexion PostgreSQL en lecture seule prévue en
-          S7).
+        <Typography color="text.secondary" sx={{ maxWidth: 60 * 8 }}>
+          Aperçu des indicateurs Power BI. Les heures de redondance dégradée sont le signal
+          continuité propre à AtlasMaint.
         </Typography>
-        <Alert severity="info">
-          Accessible à Responsable, Administrateur et Direction. Les heures de redondance dégradée
-          et les dérogations sont le différenciateur AtlasMaint.
-        </Alert>
-      </Paper>
+      </Box>
+
       <Box
         sx={{
           display: 'grid',
-          gap: 2,
+          gap: 1.5,
           gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' },
         }}
       >
         {DASHBOARD_KPIS.map((kpi) => (
-          <Paper key={kpi.label} sx={{ p: 2.5 }}>
-            <Typography variant="overline" color="text.secondary">
+          <Paper key={kpi.label} sx={{ p: 2.25 }}>
+            <Typography color="text.secondary" sx={{ fontSize: '0.85rem', mb: 0.75 }}>
               {kpi.label}
             </Typography>
-            <Typography variant="h4" color="primary" sx={{ fontWeight: 700 }}>
+            <Typography
+              className={kpi.label.includes('Heures') || kpi.label === 'MTBF' || kpi.label === 'MTTR' ? 'mono' : undefined}
+              sx={{ fontSize: '1.75rem', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1 }}
+            >
               {kpi.value}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {kpi.hint}
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              {kpi.hint.replace('★ ', '')}
             </Typography>
           </Paper>
         ))}

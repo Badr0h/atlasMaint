@@ -2,8 +2,8 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -12,76 +12,84 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
-import { WORK_ORDERS, verdictColor, type Verdict } from '../maquettes/mockData';
+import { VerdictChip, VerdictStripe } from '../components/VerdictChip';
+import { WORK_ORDERS, type Verdict } from '../maquettes/mockData';
 
 export function WorkOrdersPage() {
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; severity: 'success' | 'warning' | 'error' } | null>(
+    null,
+  );
 
   function simulateStart(ref: string, verdict: Verdict) {
     if (verdict === 'ROUGE') {
-      setMessage(
-        `${ref} : démarrage bloqué (verdict ROUGE). Une dérogation du responsable est requise.`,
-      );
+      setMessage({
+        severity: 'error',
+        text: `${ref} bloqué. Capacité insuffisante — dérogation responsable requise.`,
+      });
       return;
     }
     if (verdict === 'ORANGE') {
-      setMessage(
-        `${ref} : démarrage autorisé avec avertissement (ORANGE) — plus de secours. Événement tracé dans l’audit.`,
-      );
+      setMessage({
+        severity: 'warning',
+        text: `${ref} démarré avec avertissement. Plus de secours — événement audité.`,
+      });
       return;
     }
-    setMessage(`${ref} : intervention démarrée (VERT).`);
+    setMessage({ severity: 'success', text: `${ref} démarré. Redondance conservée.` });
   }
 
   return (
-    <Paper sx={{ p: 3 }}>
-      <Typography variant="h5" color="primary" gutterBottom>
-        Ordres de travail
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Maquette S2 — cycle de vie OT + simulation du garde-fou avant démarrage (mise hors
-        service).
-      </Typography>
+    <Stack spacing={2.5}>
+      <Box>
+        <Typography variant="h4" gutterBottom>
+          Ordres de travail
+        </Typography>
+        <Typography color="text.secondary" sx={{ maxWidth: 60 * 8 }}>
+          Avant chaque démarrage avec mise hors service, le système évalue le groupe de redondance.
+        </Typography>
+      </Box>
+
       {message && (
-        <Alert
-          severity={message.includes('bloqué') ? 'error' : message.includes('ORANGE') ? 'warning' : 'success'}
-          sx={{ mb: 2 }}
-          onClose={() => setMessage(null)}
-        >
-          {message}
+        <Alert severity={message.severity} onClose={() => setMessage(null)}>
+          {message.text}
         </Alert>
       )}
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell>Référence</TableCell>
-            <TableCell>Équipement</TableCell>
-            <TableCell>Type</TableCell>
-            <TableCell>Priorité</TableCell>
-            <TableCell>Statut</TableCell>
-            <TableCell>Verdict</TableCell>
-            <TableCell align="right">Action</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {WORK_ORDERS.map((ot) => (
-            <TableRow key={ot.ref}>
-              <TableCell>{ot.ref}</TableCell>
-              <TableCell>{ot.equipment}</TableCell>
-              <TableCell>{ot.type}</TableCell>
-              <TableCell>{ot.priority}</TableCell>
-              <TableCell>{ot.status}</TableCell>
-              <TableCell>
-                <Chip size="small" label={ot.verdict} color={verdictColor(ot.verdict)} />
-              </TableCell>
-              <TableCell align="right">
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+
+      <Paper sx={{ p: 0, overflow: 'hidden' }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell width={12} />
+              <TableCell>Référence</TableCell>
+              <TableCell>Équipement</TableCell>
+              <TableCell>Type</TableCell>
+              <TableCell>Statut</TableCell>
+              <TableCell>Verdict</TableCell>
+              <TableCell align="right">Action</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {WORK_ORDERS.map((ot) => (
+              <TableRow key={ot.ref}>
+                <TableCell sx={{ p: 0, width: 8 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
+                    <VerdictStripe verdict={ot.verdict} />
+                  </Box>
+                </TableCell>
+                <TableCell>
+                  <Typography className="mono" sx={{ fontWeight: 600, fontSize: '0.85rem' }}>
+                    {ot.ref}
+                  </Typography>
+                </TableCell>
+                <TableCell className="mono">{ot.equipment}</TableCell>
+                <TableCell>{ot.type}</TableCell>
+                <TableCell>{ot.status}</TableCell>
+                <TableCell>
+                  <VerdictChip verdict={ot.verdict} />
+                </TableCell>
+                <TableCell align="right">
                   {ot.status === 'ASSIGNÉ' || ot.status === 'BLOQUÉ' ? (
-                    <Button
-                      size="small"
-                      variant="contained"
-                      onClick={() => simulateStart(ot.ref, ot.verdict)}
-                    >
+                    <Button size="small" variant="contained" onClick={() => simulateStart(ot.ref, ot.verdict)}>
                       Démarrer
                     </Button>
                   ) : (
@@ -89,12 +97,12 @@ export function WorkOrdersPage() {
                       —
                     </Typography>
                   )}
-                </Box>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Paper>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Paper>
+    </Stack>
   );
 }

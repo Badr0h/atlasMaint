@@ -1,9 +1,6 @@
 import {
-  AppBar,
   Box,
   Button,
-  Chip,
-  Container,
   Drawer,
   List,
   ListItemButton,
@@ -14,7 +11,7 @@ import {
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
-const DRAWER_WIDTH = 240;
+const DRAWER_WIDTH = 232;
 
 type NavItem = {
   label: string;
@@ -42,41 +39,36 @@ export function AppShell() {
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      <AppBar position="fixed" sx={{ zIndex: (t) => t.zIndex.drawer + 1 }}>
-        <Toolbar>
-          <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 700 }}>
-            AtlasMaint
-          </Typography>
-          <Chip
-            size="small"
-            color="secondary"
-            label={user?.roles.join(', ')}
-            sx={{ mr: 2, color: '#fff' }}
-          />
-          <Typography variant="body2" sx={{ mr: 2 }}>
-            {user?.fullName}
-          </Typography>
-          <Button
-            color="inherit"
-            onClick={() => {
-              logout();
-              navigate('/login');
-            }}
-          >
-            Déconnexion
-          </Button>
-        </Toolbar>
-      </AppBar>
-
       <Drawer
         variant="permanent"
         sx={{
           width: DRAWER_WIDTH,
-          [`& .MuiDrawer-paper`]: { width: DRAWER_WIDTH, boxSizing: 'border-box' },
+          [`& .MuiDrawer-paper`]: {
+            width: DRAWER_WIDTH,
+            boxSizing: 'border-box',
+            borderRight: '1px solid #D7E0EA',
+            background: 'linear-gradient(180deg, #102A43 0%, #0D2137 100%)',
+            color: '#E8EEF4',
+          },
         }}
       >
-        <Toolbar />
-        <List>
+        <Box sx={{ px: 2.5, pt: 3, pb: 2 }}>
+          <Typography
+            sx={{
+              fontWeight: 700,
+              fontSize: '1.35rem',
+              letterSpacing: '-0.03em',
+              color: '#fff',
+              lineHeight: 1.1,
+            }}
+          >
+            AtlasMaint
+          </Typography>
+          <Typography sx={{ mt: 0.75, fontSize: '0.78rem', color: '#9BB0C4' }}>
+            GMAO data center · AtlasDC
+          </Typography>
+        </Box>
+        <List sx={{ px: 1 }}>
           {visibleItems.map((item) => {
             const active =
               item.to === '/'
@@ -88,19 +80,54 @@ export function AppShell() {
                 component={NavLink}
                 to={item.to}
                 selected={active}
+                sx={{
+                  borderRadius: 1,
+                  mb: 0.4,
+                  color: active ? '#fff' : '#B7C7D6',
+                  bgcolor: active ? 'rgba(21,101,168,0.45)' : 'transparent',
+                  borderLeft: active ? '3px solid #5BA3D9' : '3px solid transparent',
+                  '&.Mui-selected:hover': { bgcolor: 'rgba(21,101,168,0.55)' },
+                  '&:hover': { bgcolor: 'rgba(255,255,255,0.06)' },
+                }}
               >
-                <ListItemText primary={item.label} />
+                <ListItemText
+                  primary={
+                    <Typography sx={{ fontSize: '0.92rem', fontWeight: active ? 600 : 500 }}>
+                      {item.label}
+                    </Typography>
+                  }
+                />
               </ListItemButton>
             );
           })}
         </List>
+        <Box sx={{ mt: 'auto', p: 2, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+          <Typography className="mono" sx={{ fontSize: '0.72rem', color: '#8FA3B6' }}>
+            {user?.roles.join(' · ')}
+          </Typography>
+          <Typography sx={{ fontSize: '0.85rem', color: '#E8EEF4', mt: 0.5 }}>
+            {user?.fullName}
+          </Typography>
+          <Button
+            fullWidth
+            size="small"
+            sx={{ mt: 1.5, color: '#D7E0EA', borderColor: 'rgba(255,255,255,0.2)' }}
+            variant="outlined"
+            onClick={() => {
+              logout();
+              navigate('/login');
+            }}
+          >
+            Déconnexion
+          </Button>
+        </Box>
       </Drawer>
 
-      <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
-        <Toolbar />
-        <Container maxWidth="lg">
+      <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, md: 3.5 }, minWidth: 0 }}>
+        <Toolbar sx={{ display: { md: 'none' } }} />
+        <Box sx={{ maxWidth: 1180, mx: 'auto' }}>
           <Outlet />
-        </Container>
+        </Box>
       </Box>
     </Box>
   );

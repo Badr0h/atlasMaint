@@ -1,40 +1,63 @@
-import { Alert, List, ListItem, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import { Box, Paper, Stack, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+
+const STEPS = [
+  { to: '/patrimoine', title: 'Patrimoine', detail: 'Groupe CRAH-SI2, N=5, CRAH-13 hors service' },
+  { to: '/ordres', title: 'Ordres de travail', detail: 'Démarrer OT ORANGE puis OT ROUGE bloqué' },
+  { to: '/assistant', title: 'Assistant IA', detail: 'Réponse citée, puis refus motivé' },
+  { to: '/dashboards', title: 'Dashboards', detail: 'KPI continuité (compte Direction)' },
+];
 
 export function HomePage() {
   const { user } = useAuth();
 
   return (
-    <Paper sx={{ p: 3 }}>
-      <Stack spacing={2}>
-        <Typography variant="h5" color="primary">
-          Bienvenue, {user?.fullName}
+    <Stack spacing={2.5}>
+      <Box>
+        <Typography variant="h4" sx={{ mb: 0.75 }}>
+          Bonjour, {user?.fullName}
         </Typography>
-        <Typography>
-          Livrable J2 prêt : authentification JWT, navigation par rôles, et maquettes métier
-          (données fictives AtlasDC / scénario CRAH-12).
+        <Typography color="text.secondary" sx={{ maxWidth: 52 * 8 }}>
+          Maquettes J2 prêtes pour la démo. Le différenciateur à montrer : le garde-fou de
+          redondance avant toute mise hors service.
         </Typography>
-        <Alert severity="success">
-          Rôles actifs : {user?.roles.join(', ')}. Mot de passe démo : AtlasMaint2026!
-        </Alert>
-        <Typography variant="subtitle1" color="primary">
-          Parcours démo demain
-        </Typography>
-        <List dense>
-          <ListItem>
-            <ListItemText primary="1. Connexion technicien → Patrimoine (groupe CRAH-SI2)" />
-          </ListItem>
-          <ListItem>
-            <ListItemText primary="2. Ordres de travail → Démarrer OT-2026-0142 (ORANGE) puis OT bloqué (ROUGE)" />
-          </ListItem>
-          <ListItem>
-            <ListItemText primary="3. Assistant IA → réponse citée + refus motivé" />
-          </ListItem>
-          <ListItem>
-            <ListItemText primary="4. Compte direction → Dashboards (KPI continuité)" />
-          </ListItem>
-        </List>
-      </Stack>
-    </Paper>
+      </Box>
+
+      <Paper sx={{ p: 0, overflow: 'hidden' }}>
+        <Box sx={{ px: 2.5, py: 1.5, borderBottom: '1px solid', borderColor: 'divider', bgcolor: '#F8FAFC' }}>
+          <Typography sx={{ fontWeight: 600 }}>Parcours démo</Typography>
+        </Box>
+        {STEPS.map((step, i) => (
+          <Box
+            key={step.to}
+            component={RouterLink}
+            to={step.to}
+            sx={{
+              display: 'flex',
+              gap: 2,
+              alignItems: 'baseline',
+              px: 2.5,
+              py: 1.75,
+              textDecoration: 'none',
+              color: 'inherit',
+              borderBottom: i < STEPS.length - 1 ? '1px solid' : 'none',
+              borderColor: 'divider',
+              '&:hover': { bgcolor: '#F0F6FB' },
+            }}
+          >
+            <Typography className="mono" color="text.secondary" sx={{ width: 28 }}>
+              {i + 1}.
+            </Typography>
+            <Box>
+              <Typography sx={{ fontWeight: 600 }}>{step.title}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {step.detail}
+              </Typography>
+            </Box>
+          </Box>
+        ))}
+      </Paper>
+    </Stack>
   );
 }
