@@ -179,7 +179,7 @@ public class AssistantJobService {
         try {
             setStatus(messageId, Status.RUNNING);
             AssistRequest req = new AssistRequest(h.getQuestion(), h.getEquipmentId(), h.getWorkOrderId(),
-                    priorExchanges(conversationId, messageId), true);
+                    priorExchanges(conversationId, messageId), true, userId);
             AssistAnswer answer = assistant.answer(req, new RagAssistUseCase.Listener() {
                 @Override
                 public void stage(Stage stage) {
@@ -205,7 +205,7 @@ public class AssistantJobService {
             log.error("Traitement de la question {} en échec", messageId, ex);
             AssistAnswer fallback = new AssistAnswer(null, false,
                     "La réponse n'a pas pu être produite. Relancez la question.", true, List.of(), 0, "LOW", 0, 0,
-                    null, 0, false, null);
+                    null, 0, false, null, RagAssistUseCase.UNAVAILABLE);
             finish(messageId, userId, conversationId, fallback, Status.FAILED);
         }
     }

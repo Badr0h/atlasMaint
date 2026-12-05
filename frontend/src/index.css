@@ -1,16 +1,17 @@
 :root {
-  --ink: #0d2137;
-  --ink-muted: #4a6075;
-  --paper: #f3f6f9;
-  --steel: #d7e0ea;
+  --ink: #1a2238;
+  --ink-muted: #4e5872;
+  --paper: #f4f6fa;
+  --steel: #d5dcea;
   --surface: #ffffff;
-  --brand: #1565a8;
-  --brand-deep: #0d3f6b;
-  --live: #1f7a4c;
-  --caution: #b86e00;
-  --stop: #b42318;
-  --rail: #102a43;
-  --focus: #1565a8;
+  --brand: #27348b;
+  --brand-deep: #1b245f;
+  --accent: #169bc4;
+  --live: #1e8e5a;
+  --caution: #c77700;
+  --stop: #c62e2e;
+  --rail: #1b245f;
+  --focus: #169bc4;
 }
 
 *,
@@ -27,17 +28,21 @@ body,
 }
 
 body {
-  font-family: Outfit, system-ui, sans-serif;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
   color: var(--ink);
   background:
-    radial-gradient(1200px 500px at 10% -10%, #d9e8f5 0%, transparent 55%),
-    linear-gradient(180deg, #e8eef4 0%, var(--paper) 40%);
+    linear-gradient(180deg, #e7f4f8 0%, transparent 220px),
+    var(--paper);
   background-attachment: fixed;
 }
 
 code,
 .mono {
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.display {
+  font-family: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
 }
 
 a:focus-visible,
@@ -70,4 +75,22 @@ input:focus-visible,
 
 .login-rise {
   animation: login-rise 420ms ease-out both;
+}
+
+.markdown p {
+  margin: 0.35em 0;
+}
+
+.markdown ol,
+.markdown ul {
+  margin: 0.35em 0;
+  padding-left: 1.25em;
+}
+
+.markdown li {
+  margin: 0.15em 0;
+}
+
+.markdown strong {
+  font-weight: 650;
 }

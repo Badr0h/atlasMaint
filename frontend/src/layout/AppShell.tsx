@@ -1,41 +1,69 @@
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
+import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
+import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined';
+import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
+import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import MemoryOutlinedIcon from '@mui/icons-material/MemoryOutlined';
+import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
 import {
   Box,
   Button,
   Drawer,
   List,
   ListItemButton,
+  ListItemIcon,
   ListItemText,
   Tooltip,
   Typography,
 } from '@mui/material';
-import { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { DASHBOARD_ROLES, FIELD_ROLES, MANAGE_ROLES } from '../auth/ProtectedRoute';
 import { AssistantActivity } from '../components/AssistantActivity';
 import { NotificationBell } from '../components/NotificationBell';
+import { RedundancyRail } from '../components/RedundancyRail';
 import { LoadState } from '../components/ui';
 import { useRealtime } from '../realtime/realtime';
 import { RealtimeProvider } from '../realtime/RealtimeProvider';
 
-const DRAWER_WIDTH = 232;
+const DRAWER_WIDTH = 248;
 
 type NavItem = {
   label: string;
   to: string;
+  icon: ReactNode;
   roles?: string[];
 };
 
-const NAV_ITEMS: NavItem[] = [
-  { label: 'Accueil', to: '/' },
-  { label: 'Patrimoine', to: '/patrimoine', roles: FIELD_ROLES },
-  { label: 'Ordres de travail', to: '/ordres', roles: FIELD_ROLES },
-  { label: 'Préventif', to: '/preventif', roles: FIELD_ROLES },
-  { label: 'Pièces de rechange', to: '/stock', roles: FIELD_ROLES },
-  { label: 'Assistant IA', to: '/assistant', roles: FIELD_ROLES },
-  { label: 'Tableaux de bord', to: '/dashboards', roles: DASHBOARD_ROLES },
-  { label: "Journal d'audit", to: '/audit', roles: MANAGE_ROLES },
-  { label: 'Administration', to: '/admin', roles: ['ADMIN'] },
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: 'Exploitation',
+    items: [
+      { label: 'Accueil', to: '/', icon: <HomeOutlinedIcon fontSize="small" /> },
+      { label: 'Patrimoine', to: '/patrimoine', icon: <MemoryOutlinedIcon fontSize="small" />, roles: FIELD_ROLES },
+      { label: 'Ordres de travail', to: '/ordres', icon: <AssignmentOutlinedIcon fontSize="small" />, roles: FIELD_ROLES },
+      { label: 'Préventif', to: '/preventif', icon: <EventRepeatOutlinedIcon fontSize="small" />, roles: FIELD_ROLES },
+      { label: 'Pièces', to: '/stock', icon: <Inventory2OutlinedIcon fontSize="small" />, roles: FIELD_ROLES },
+    ],
+  },
+  {
+    label: 'Savoir',
+    items: [{ label: 'Assistant', to: '/assistant', icon: <SupportAgentOutlinedIcon fontSize="small" />, roles: FIELD_ROLES }],
+  },
+  {
+    label: 'Pilotage',
+    items: [
+      { label: 'Tableaux de bord', to: '/dashboards', icon: <InsightsOutlinedIcon fontSize="small" />, roles: DASHBOARD_ROLES },
+      { label: "Journal d'audit", to: '/audit', icon: <HistoryOutlinedIcon fontSize="small" />, roles: MANAGE_ROLES },
+    ],
+  },
+  {
+    label: 'Administration',
+    items: [{ label: 'Administration', to: '/admin', icon: <AdminPanelSettingsOutlinedIcon fontSize="small" />, roles: ['ADMIN'] }],
+  },
 ];
 
 const ROLE_LABELS: Record<string, string> = {
@@ -60,7 +88,7 @@ function ConnectionDot() {
       <Box
         role="status"
         aria-label={connected ? 'Temps réel connecté' : 'Temps réel déconnecté'}
-        sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: connected ? '#1F7A4C' : '#B86E00', mx: 1 }}
+        sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: connected ? '#1E8E5A' : '#C77700', mx: 1 }}
       />
     </Tooltip>
   );
@@ -71,9 +99,10 @@ function Shell() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const visibleItems = NAV_ITEMS.filter(
-    (item) => !item.roles || hasAnyRole(...item.roles),
-  );
+  const groups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.roles || hasAnyRole(...item.roles)),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
@@ -85,7 +114,7 @@ function Shell() {
             width: DRAWER_WIDTH,
             boxSizing: 'border-box',
             borderRight: '1px solid #D7E0EA',
-            background: 'linear-gradient(180deg, #102A43 0%, #0D2137 100%)',
+            background: 'linear-gradient(180deg, #27348B 0%, #1B245F 100%)',
             color: '#E8EEF4',
           },
         }}
@@ -102,43 +131,48 @@ function Shell() {
           >
             AtlasMaint
           </Typography>
-          <Typography sx={{ mt: 0.75, fontSize: '0.78rem', color: '#9BB0C4' }}>
-            GMAO data center · AtlasDC
+          <Typography sx={{ mt: 0.75, fontSize: '0.78rem', color: '#C5D0EA' }}>
+            AtlasDC, Casablanca
           </Typography>
         </Box>
-        <List sx={{ px: 1 }}>
-          {visibleItems.map((item) => {
-            const active =
-              item.to === '/'
-                ? location.pathname === '/'
-                : location.pathname.startsWith(item.to);
-            return (
-              <ListItemButton
-                key={item.to}
-                component={NavLink}
-                to={item.to}
-                selected={active}
-                sx={{
-                  borderRadius: 1,
-                  mb: 0.4,
-                  color: active ? '#fff' : '#B7C7D6',
-                  bgcolor: active ? 'rgba(21,101,168,0.45)' : 'transparent',
-                  borderLeft: active ? '3px solid #5BA3D9' : '3px solid transparent',
-                  '&.Mui-selected:hover': { bgcolor: 'rgba(21,101,168,0.55)' },
-                  '&:hover': { bgcolor: 'rgba(255,255,255,0.06)' },
-                }}
-              >
-                <ListItemText
-                  primary={
-                    <Typography sx={{ fontSize: '0.92rem', fontWeight: active ? 600 : 500 }}>
-                      {item.label}
-                    </Typography>
-                  }
-                />
-              </ListItemButton>
-            );
-          })}
-        </List>
+        <Box sx={{ px: 1, overflowY: 'auto' }}>
+          {groups.map((group) => (
+            <Box key={group.label} sx={{ mb: 1.25 }}>
+              <Typography sx={{ px: 1.5, pt: 1, pb: 0.25, fontSize: '0.72rem', color: '#A9B6D6' }}>
+                {group.label}
+              </Typography>
+              <List disablePadding>
+                {group.items.map((item) => {
+                  const active = item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to);
+                  return (
+                    <ListItemButton
+                      key={item.to}
+                      component={NavLink}
+                      to={item.to}
+                      selected={active}
+                      sx={{
+                        borderRadius: 1,
+                        mb: 0.25,
+                        py: 0.6,
+                        color: active ? '#fff' : '#D5DCF0',
+                        bgcolor: active ? 'rgba(22,155,196,0.28)' : 'transparent',
+                        '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+                        '&.Mui-selected:hover': { bgcolor: 'rgba(22,155,196,0.36)' },
+                      }}
+                    >
+                      <ListItemIcon sx={{ minWidth: 32, color: 'inherit' }}>{item.icon}</ListItemIcon>
+                      <ListItemText
+                        primary={
+                          <Typography sx={{ fontSize: '0.9rem', fontWeight: active ? 600 : 500 }}>{item.label}</Typography>
+                        }
+                      />
+                    </ListItemButton>
+                  );
+                })}
+              </List>
+            </Box>
+          ))}
+        </Box>
         <Box sx={{ mt: 'auto', p: 2, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
           <Typography className="mono" sx={{ fontSize: '0.72rem', color: '#8FA3B6' }}>
             {user?.roles.map((r) => ROLE_LABELS[r] ?? r).join(' · ')}
@@ -178,6 +212,7 @@ function Shell() {
             borderBottom: '1px solid #E3E9F0',
           }}
         >
+          <RedundancyRail />
           <AssistantActivity />
           <ConnectionDot />
           <NotificationBell />

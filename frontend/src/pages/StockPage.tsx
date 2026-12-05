@@ -91,7 +91,7 @@ export function StockPage() {
                 key={p.id}
                 id={`part-${p.id}`}
                 selected={p.id === highlighted}
-                sx={p.id === highlighted ? { outline: '2px solid #1565A8', outlineOffset: -2 } : undefined}
+                sx={p.id === highlighted ? { outline: '2px solid #27348B', outlineOffset: -2 } : undefined}
               >
                 <TableCell>
                   <Mono strong>{p.reference}</Mono>

@@ -42,6 +42,8 @@ atlasmaint:
     embedding-num-gpu: ${OLLAMA_EMBEDDING_NUM_GPU:0}
     similarity-threshold: ${RAG_SIMILARITY_THRESHOLD:0.55}
     top-k: ${RAG_TOP_K:5}
+    num-predict: ${RAG_NUM_PREDICT:600}
+    num-ctx: ${RAG_NUM_CTX:4096}
     corpus-path: ${CORPUS_PATH:../corpus/atlasdc}
     evaluation-file: ${RAG_EVAL_FILE:../corpus/eval/questions.json}
     auto-ingest: ${CORPUS_AUTO_INGEST:true}

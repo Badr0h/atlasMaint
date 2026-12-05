@@ -45,7 +45,7 @@ export function StackedColumns({
   series,
   format = (v) => String(v),
   axisFormat = format,
-  height = 200,
+  height = 240,
   unit,
 }: {
   columns: Column[];
@@ -136,6 +136,11 @@ export function StackedColumns({
           </Box>
         </Box>
       </Box>
+      {totals.some((t) => t > 0) && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+          Plus haut : {columns[totals.indexOf(Math.max(...totals))].label} ({format(Math.max(...totals))})
+        </Typography>
+      )}
       {series.length > 1 && <Legend series={series} />}
     </Box>
   );

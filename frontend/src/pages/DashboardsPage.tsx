@@ -20,7 +20,7 @@ import { HorizontalBars, StackedColumns } from '../components/charts';
 import { CATEGORY_LABELS, fmt, label, LoadState, Mono, PageHeader, Section } from '../components/ui';
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const COLORS = { preventive: '#1F7A4C', corrective: '#B86E00', rouge: '#B42318', blue: '#1565A8', labor: '#5B7A99' };
+const COLORS = { preventive: '#1E8E5A', corrective: '#C77700', rouge: '#C62E2E', blue: '#27348B', labor: '#5B7A99' };
 
 const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -84,9 +84,22 @@ function Dashboard({ k }: { k: KpiReport }) {
   const multiYear = new Set(k.monthly.map((m) => m.month.slice(0, 4))).size > 1;
   const months = k.monthly.map((m) => ({ ...m, label: monthLabel(m.month, multiYear) }));
 
+  const read = quickRead(k);
+
   return (
     <>
-      <Block title="Situation actuelle" caption="État en temps réel, indépendant de la période choisie">
+      <Paper sx={{ p: 2.5, borderLeft: '3px solid #169BC4' }}>
+        <Typography className="display" sx={{ fontWeight: 600, mb: 1 }}>
+          Lecture rapide
+        </Typography>
+        {read.map((line) => (
+          <Typography key={line} variant="body2" sx={{ mb: 0.5 }}>
+            {line}
+          </Typography>
+        ))}
+      </Paper>
+
+      <Block title="Que se passe-t-il en ce moment ?" caption="État à l'instant de la consultation, indépendant de la période choisie">
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' } }}>
           <Snapshot label="OT ouverts" value={k.now.openWorkOrders} hint="Créés, assignés ou en cours" to="/ordres" />
           <Snapshot label="OT en cours" value={k.now.inProgress} hint="Intervention démarrée" to="/ordres" />
@@ -101,7 +114,7 @@ function Dashboard({ k }: { k: KpiReport }) {
       </Block>
 
       <Block
-        title="Synthèse de la période"
+        title="Le parc est-il disponible ?"
         caption={comparable ? 'Évolution par rapport à la période précédente de même durée' : 'Pas de données sur la période précédente : pas de comparaison'}
       >
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
@@ -109,6 +122,8 @@ function Dashboard({ k }: { k: KpiReport }) {
             label="Disponibilité du parc"
             value={fmt.num(s.availabilityPct, ' %')}
             hint={`${s.equipmentCount} équipements · ${fmt.num(s.downtimeHours, ' h')} d'arrêt`}
+            target="Objectif interne 99,9 %"
+            spark={months.map((m) => m.downtimeHours)}
             delta={comparable ? points(s, p, 'availabilityPct', 'up') : null}
             help="1 − (heures d'arrêt sur panne ÷ heures-équipement de la période)"
           />
@@ -130,12 +145,15 @@ function Dashboard({ k }: { k: KpiReport }) {
             label="Pannes"
             value={String(s.failures)}
             hint={`${s.correctiveCount} interventions correctives`}
+            spark={months.map((m) => m.failures)}
             delta={comparable ? relative(s.failures, p.failures, 'down') : null}
           />
           <Kpi
             label="Part du préventif"
             value={fmt.num(s.preventiveRatioPct, ' %')}
             hint={`${s.preventiveCount} préventives · ${s.correctiveCount} correctives`}
+            target="Repère 60 %"
+            spark={months.map((m) => (m.preventive + m.corrective === 0 ? 0 : (m.preventive / (m.preventive + m.corrective)) * 100))}
             delta={comparable ? points(s, p, 'preventiveRatioPct', 'up') : null}
             help="Interventions préventives ÷ (préventives + correctives)"
           />
@@ -143,6 +161,7 @@ function Dashboard({ k }: { k: KpiReport }) {
             label="Coût de maintenance"
             value={fmt.mad(s.totalCost)}
             hint={`Main d'œuvre ${fmt.mad(s.laborCost)} · pièces ${fmt.mad(s.partsCost)}`}
+            spark={months.map((m) => m.cost)}
             delta={comparable ? relative(s.totalCost, p.totalCost, 'down') : null}
           />
           <Kpi
@@ -162,7 +181,7 @@ function Dashboard({ k }: { k: KpiReport }) {
         </Box>
       </Block>
 
-      <Block title="Fiabilité" caption="Pannes, arrêts et équipements les plus touchés">
+      <Block title="Qu'est-ce qui tombe en panne ?" caption="Pannes, arrêts et équipements les plus touchés">
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
           <Section title="Interventions par mois" padded>
             <StackedColumns
@@ -246,7 +265,7 @@ function Dashboard({ k }: { k: KpiReport }) {
         </Box>
       </Block>
 
-      <Block title="Continuité de service" caption="Temps passé sous le niveau de redondance nominal et dérogations accordées">
+      <Block title="La continuité est-elle assurée ?" caption="Temps passé sous le niveau de redondance nominal et dérogations accordées">
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '2fr 3fr' } }}>
           <Section title="Redondance dégradée par groupe" padded>
             <HorizontalBars
@@ -306,7 +325,7 @@ function Dashboard({ k }: { k: KpiReport }) {
         </Box>
       </Block>
 
-      <Block title="Coûts" caption="Main d'œuvre et pièces des interventions démarrées sur la période">
+      <Block title="Combien ça coûte ?" caption="Main d'œuvre et pièces des interventions démarrées sur la période">
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
           <Section title="Coût par mois" padded>
             <StackedColumns
@@ -408,7 +427,7 @@ function Snapshot({ label, value, hint, to, accent }: { label: string; value: nu
         gap: 2,
         textDecoration: 'none',
         color: 'inherit',
-        borderLeft: `3px solid ${accent ?? '#1565A8'}`,
+        borderLeft: `3px solid ${accent ?? '#27348B'}`,
         '&:hover': { bgcolor: '#F7FAFC' },
       }}
     >
@@ -432,6 +451,8 @@ function Kpi({
   delta,
   accent,
   help,
+  spark,
+  target,
 }: {
   label: string;
   value: string;
@@ -439,8 +460,10 @@ function Kpi({
   delta: Delta | null;
   accent?: string;
   help?: string;
+  spark?: number[];
+  target?: string;
 }) {
-  const deltaColor = delta?.good == null ? 'text.secondary' : delta.good ? '#1F7A4C' : '#B42318';
+  const deltaColor = delta?.good == null ? 'text.secondary' : delta.good ? '#1E8E5A' : '#C62E2E';
   return (
     <Paper sx={{ p: 2, borderTop: `3px solid ${accent ?? 'transparent'}` }}>
       <Tooltip title={help ?? ''} placement="top-start">
@@ -449,7 +472,7 @@ function Kpi({
         </Typography>
       </Tooltip>
       <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
-        <Typography className="mono" sx={{ fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.2, color: accent }}>
+        <Typography className="display" sx={{ fontSize: '1.7rem', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.15, color: accent }}>
           {value}
         </Typography>
         {delta && (
@@ -458,11 +481,47 @@ function Kpi({
           </Typography>
         )}
       </Box>
-      <Typography variant="caption" color="text.secondary">
+      {spark && spark.length > 1 && <Sparkline values={spark} />}
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
         {hint}
       </Typography>
+      {target && (
+        <Typography variant="caption" sx={{ color: '#169BC4' }}>
+          {target}
+        </Typography>
+      )}
     </Paper>
   );
+}
+
+function Sparkline({ values }: { values: number[] }) {
+  const max = Math.max(...values, 1);
+  const w = 120;
+  const h = 28;
+  const step = w / (values.length - 1);
+  const d = values.map((v, i) => `${i === 0 ? 'M' : 'L'} ${i * step} ${h - (v / max) * (h - 2) - 1}`).join(' ');
+  return (
+    <Box component="svg" viewBox={`0 0 ${w} ${h}`} sx={{ width: 120, height: 28, display: 'block', mt: 0.75 }} aria-hidden>
+      <path d={d} fill="none" stroke="#169BC4" strokeWidth="1.5" />
+    </Box>
+  );
+}
+
+function quickRead(k: KpiReport) {
+  const s = k.summary;
+  const gap = s.availabilityPct - k.previous.availabilityPct;
+  const trend = Math.abs(gap) < 0.05 ? 'stable par rapport à la période précédente' : `${gap > 0 ? 'en hausse' : 'en baisse'} de ${fmt.num(Math.abs(gap))} point`;
+  const worst = [...k.reliability].filter((r) => r.failures > 0).sort((a, b) => b.failures - a.failures || b.downtimeHours - a.downtimeHours)[0];
+  return [
+    `Disponibilité ${fmt.num(s.availabilityPct, ' %')}, ${trend}.`,
+    worst
+      ? `Équipement le plus touché : ${worst.code}, ${worst.failures} panne(s), ${fmt.num(worst.downtimeHours, ' h')} d'arrêt.`
+      : 'Aucune panne enregistrée sur la période.',
+    s.degradedHours > 0
+      ? `Redondance dégradée ${fmt.num(s.degradedHours, ' h')}, ${s.overrideCount} dérogation(s).`
+      : 'Aucun temps de redondance dégradée sur la période.',
+    `Coût ${fmt.mad(s.totalCost)}. ${fmt.num(s.preventiveRatioPct, ' %')} des interventions sont préventives.`,
+  ];
 }
 
 function EmptyRow({ cols, children }: { cols: number; children: ReactNode }) {

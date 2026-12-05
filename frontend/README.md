@@ -1,32 +1,32 @@
-# React + TypeScript + Vite
+# AtlasMaint — frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite + MUI 9 + TypeScript strict. L’app est servie par nginx en Docker sur le port **3000** (proxy API + SSE).
 
-Currently, two official plugins are available:
+## Scripts
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # http://localhost:5173 (proxy → API 8082 via .env)
+npm run build    # tsc -b && vite build
+npm run lint     # oxlint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Structure utile
+
+| Chemin | Rôle |
+|--------|------|
+| `src/theme.ts`, `src/index.css` | Palette AtlasMaint + IBM Plex |
+| `src/layout/AppShell.tsx` | Nav groupée + barre du haut |
+| `src/components/RedundancyRail.tsx` | Cellules de redondance live (SSE) |
+| `src/pages/assistant/` | Conversations, markdown, badges de mode |
+| `src/pages/DashboardsPage.tsx` | Lecture rapide + KPI + charts |
+| `src/pages/WorkOrdersPage.tsx` | Liste / board par statut |
+| `src/pages/AdminPage.tsx` | Sous-nav Utilisateurs / Corpus / Éval |
+
+## Polices
+
+Auto-hébergées via `@fontsource/ibm-plex-sans`, `ibm-plex-sans-condensed`, `ibm-plex-mono` (importées dans `main.tsx`). Pas de Google Fonts.
+
+## Doc projet
+
+Voir le [`README`](../README.md) racine et surtout [`HANDOFF.md`](../HANDOFF.md) pour l’état du chantier et la reprise.

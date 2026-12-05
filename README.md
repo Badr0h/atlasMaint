@@ -4,6 +4,8 @@ GMAO intelligente pour data center (PFA EMSI) — garde-fou de redondance, assis
 
 [![CI](https://github.com/Badr0h/atlasMaint/actions/workflows/ci.yml/badge.svg)](https://github.com/Badr0h/atlasMaint/actions/workflows/ci.yml)
 
+> **Reprise de chat / état du chantier** → [`HANDOFF.md`](HANDOFF.md) (fait, reste, git, pièges, prompt de reprise).
+
 ## Stack
 
 | Couche | Techno |
@@ -23,8 +25,9 @@ GMAO intelligente pour data center (PFA EMSI) — garde-fou de redondance, assis
 - **Garde-fou de redondance** : avant tout démarrage avec mise hors service, le groupe est évalué — VERT (marge), ORANGE (plus de marge, confirmation explicite), ROUGE (capacité insuffisante, blocage 409 ; seul le responsable maintenance peut forcer avec une justification tracée).
 - **Maintenance préventive** : plans périodiques, génération des OT échus.
 - **Stock** : pièces, seuils d'alerte, mouvements.
-- **Assistant RAG** : questions en langage naturel sur le corpus documentaire AtlasDC (procédures, consignes, RETEX), réponses citées `[n]`, refus justifié si l'information est absente, suggestion de causes à partir de l'historique.
-- **Tableaux de bord** : MTBF, MTTR, disponibilité, ratio préventif, coûts, heures en redondance dégradée, forçages (`GET /api/kpis`).
+- **Assistant** : une question sur le site passe par trois niveaux. Le cache exact ou sémantique répond tout de suite. Sinon la recherche hybride cite les procédures `[n]`. Si la question porte sur l'état du site (équipement, groupe, OT, stock, échéances, indicateurs), les faits sont lus dans la base à l'instant de la question et cités `[D1]`, selon le rôle connecté ; ces réponses ne sont pas mises en cache. Sans document ni donnée, le modèle répond quand même et la réponse est marquée « Réponse générale, non sourcée ». Une question électricité rappelle que seule la consignation AtlasDC autorise l'intervention. Les réponses longues arrivent en arrière-plan (SSE) et se poursuivent en changeant de page.
+- **Notifications** : cloche en temps réel (SSE) pour les affectations, les verdicts de garde et les pièces sous le seuil.
+- **Tableaux de bord** : lecture rapide, MTBF, MTTR, disponibilité, ratio préventif, coûts, heures en redondance dégradée, forçages (`GET /api/kpis`). Chaque indicateur affiche sa formule, l'écart avec la période précédente et une courbe des mois.
 - **Audit** : journal des actions sensibles (forçages, changements de statut, administration).
 
 ## Démarrage
@@ -84,7 +87,7 @@ Groupe `CRAH-SI2` : 6 CRAH installés, 5 nécessaires (N+1).
 
 ## Évaluation RAG
 
-`corpus/eval/questions.json` : 30 questions (25 avec réponse dans le corpus, 5 sans). Lancement depuis *Administration → Corpus RAG → Lancer une évaluation*. Dernier résultat : 24/25 réponses correctes, 5/5 refus justifiés, 0 refus à tort.
+`corpus/eval/questions.json` : 35 questions (documents, données live, culture générale, hors sujet). Lancement depuis *Administration → Évaluation du RAG*. Une question documentaire est correcte si elle est sourcée et contient le mot-clé attendu. Une question sans réponse dans le corpus est correcte si elle est refusée ou marquée réponse générale. Les questions live ne sont pas notées contre la base : l'évaluation tourne sans utilisateur, donc sans faits.
 
 Régénérer le corpus fictif : `python corpus/generate_corpus.py` (requiert `reportlab` et `python-docx`).
 
@@ -109,10 +112,16 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) exécute les deux.
 
 ## Documentation
 
-- `Cahier_des_charges_AtlasMaint.pdf`
-- `Conception_UML_AtlasMaint.pdf`
-- `conception/AtlasMaint.mdj` (StarUML)
-- `bi/README.md`
+| Document | Contenu |
+|----------|---------|
+| **[`HANDOFF.md`](HANDOFF.md)** | Reprise de travail : fait / reste, git, pièges, prompt pour un nouveau chat |
+| `Cahier_des_charges_AtlasMaint.pdf` | CDC |
+| `Conception_UML_AtlasMaint.pdf` | Conception |
+| `conception/AtlasMaint.mdj` | Modèle StarUML |
+| `bi/README.md` | Power BI (vues étoile, rôle `atlas_bi`) |
+| `corpus/atlasdc/` | Corpus AtlasDC (procédures PDF/DOCX + guides `.md`) |
+
+Identité visuelle (résumé) : indigo Fès `#27348B`, cyan froid `#169BC4`, papier `#F4F6FA`, IBM Plex auto-hébergé, rail de redondance en barre du haut.
 
 ## Développement local (optionnel)
 

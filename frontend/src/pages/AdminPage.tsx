@@ -14,13 +14,11 @@ import {
   Paper,
   Stack,
   Switch,
-  Tab,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableRow,
-  Tabs,
   TextField,
   Typography,
 } from '@mui/material';
@@ -30,16 +28,58 @@ import { useApi, useLoad } from '../api/hooks';
 import type { AdminUser, EvaluationResult, RoleOption } from '../api/types';
 import { DOC_TYPE_LABELS, fmt, label, LoadState, Mono, PageHeader, Section, SimpleTag } from '../components/ui';
 
+type AdminSection = 'users' | 'docs' | 'eval';
+
+const ADMIN_SECTIONS: { id: AdminSection; label: string; hint: string }[] = [
+  { id: 'users', label: 'Utilisateurs', hint: 'Comptes et rôles' },
+  { id: 'docs', label: 'Corpus', hint: 'Documents de l\'assistant' },
+  { id: 'eval', label: 'Évaluation RAG', hint: 'Jeu de questions' },
+];
+
 export function AdminPage() {
-  const [tab, setTab] = useState<'users' | 'corpus'>('users');
+  const [section, setSection] = useState<AdminSection>('users');
   return (
     <Stack spacing={2.5}>
-      <PageHeader title="Administration" subtitle="Comptes et rôles, base documentaire de l'assistant et évaluation du RAG." />
-      <Tabs value={tab} onChange={(_, v) => setTab(v)}>
-        <Tab value="users" label="Utilisateurs" />
-        <Tab value="corpus" label="Base documentaire RAG" />
-      </Tabs>
-      {tab === 'users' ? <UsersTab /> : <CorpusTab />}
+      <PageHeader title="Administration" subtitle="Comptes, documents que l'assistant a le droit de citer, et mesure de la qualité des réponses." />
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '220px 1fr' }, alignItems: 'start' }}>
+        <Paper sx={{ p: 1 }}>
+          {ADMIN_SECTIONS.map((item) => {
+            const active = item.id === section;
+            return (
+              <Box
+                key={item.id}
+                component="button"
+                type="button"
+                onClick={() => setSection(item.id)}
+                aria-current={active ? 'page' : undefined}
+                sx={{
+                  all: 'unset',
+                  boxSizing: 'border-box',
+                  width: '100%',
+                  display: 'block',
+                  textAlign: 'left',
+                  px: 1.5,
+                  py: 1,
+                  borderRadius: 1,
+                  cursor: 'pointer',
+                  bgcolor: active ? '#E7EEF8' : 'transparent',
+                  '&:hover': { bgcolor: active ? '#E7EEF8' : '#F4F6FA' },
+                }}
+              >
+                <Typography variant="body2" sx={{ fontWeight: active ? 650 : 500 }}>
+                  {item.label}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {item.hint}
+                </Typography>
+              </Box>
+            );
+          })}
+        </Paper>
+        <Box>
+          {section === 'users' ? <UsersTab /> : <CorpusTab focus={section} />}
+        </Box>
+      </Box>
     </Stack>
   );
 }
@@ -225,7 +265,7 @@ function UserDialog({
 
 const DOC_TYPES = ['MANUAL', 'PROCEDURE', 'SAFETY', 'POLICY', 'PLAN', 'REPORT'];
 
-function CorpusTab() {
+function CorpusTab({ focus }: { focus: 'docs' | 'eval' }) {
   const api = useApi();
   const docs = useLoad((a) => a.admin.documents());
   const models = useLoad((a) => a.assets.models());
@@ -280,6 +320,7 @@ function CorpusTab() {
           {flash.text}
         </Alert>
       )}
+      {focus === 'docs' && <>
       <Paper sx={{ p: 2.5 }}>
         <Typography sx={{ fontWeight: 600, mb: 1.5 }}>Ajouter un document (PDF, DOCX, TXT)</Typography>
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -384,9 +425,10 @@ function CorpusTab() {
           </TableBody>
         </Table>
       </Section>
+      </>}
 
-      <Section
-        title="Évaluation du RAG (jeu de 30 questions de référence)"
+      {focus === 'eval' && <Section
+        title="Évaluation du RAG"
         actions={
           <Button
             size="small"
@@ -461,7 +503,7 @@ function CorpusTab() {
             </Table>
           </>
         )}
-      </Section>
+      </Section>}
     </>
   );
 }

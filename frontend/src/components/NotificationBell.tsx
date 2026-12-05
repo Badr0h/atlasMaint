@@ -27,7 +27,7 @@ const TONE: Record<string, 'error' | 'warning' | 'info' | 'success'> = {
   REDUNDANCY_VERT: 'success',
 };
 
-const DOT: Record<string, string> = { error: '#B42318', warning: '#B86E00', info: '#1565A8', success: '#1F7A4C' };
+const DOT: Record<string, string> = { error: '#C62E2E', warning: '#C77700', info: '#27348B', success: '#1E8E5A' };
 
 export function NotificationBell() {
   const api = useApi();

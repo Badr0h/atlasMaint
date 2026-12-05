@@ -201,6 +201,7 @@ export type AssistAnswer = {
   latencyMs: number;
   fromCache: boolean;
   cachedQuestion: string | null;
+  mode: 'GROUNDED' | 'LIVE_DATA' | 'GENERAL' | 'UNAVAILABLE' | null;
 };
 
 export type MessageStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';

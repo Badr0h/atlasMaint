@@ -98,10 +98,10 @@ function Tag({ color, label }: { color: string; label: string }) {
 }
 
 const EQUIPMENT_STATUS: Record<EquipmentStatus, { label: string; color: string }> = {
-  OPERATIONAL: { label: 'Opérationnel', color: '#1F7A4C' },
-  DEGRADED: { label: 'Dégradé', color: '#B86E00' },
-  IN_MAINTENANCE: { label: 'En maintenance', color: '#1565A8' },
-  OUT_OF_SERVICE: { label: 'Hors service', color: '#B42318' },
+  OPERATIONAL: { label: 'Opérationnel', color: '#1E8E5A' },
+  DEGRADED: { label: 'Dégradé', color: '#C77700' },
+  IN_MAINTENANCE: { label: 'En maintenance', color: '#27348B' },
+  OUT_OF_SERVICE: { label: 'Hors service', color: '#C62E2E' },
 };
 
 export function EquipmentStatusTag({ status }: { status: EquipmentStatus }) {
@@ -115,9 +115,9 @@ export const EQUIPMENT_STATUS_LABELS = Object.fromEntries(
 
 const WO_STATUS: Record<WorkOrderStatus, { label: string; color: string }> = {
   CREATED: { label: 'Créé', color: '#4A6075' },
-  ASSIGNED: { label: 'Assigné', color: '#1565A8' },
-  IN_PROGRESS: { label: 'En cours', color: '#B86E00' },
-  DONE: { label: 'Clôturé', color: '#1F7A4C' },
+  ASSIGNED: { label: 'Assigné', color: '#27348B' },
+  IN_PROGRESS: { label: 'En cours', color: '#C77700' },
+  DONE: { label: 'Clôturé', color: '#1E8E5A' },
   CANCELLED: { label: 'Annulé', color: '#8FA3B6' },
 };
 
@@ -137,9 +137,9 @@ export const TYPE_LABELS: Record<WorkOrderType, string> = {
 
 const PRIORITY: Record<Priority, { label: string; color: string }> = {
   LOW: { label: 'Basse', color: '#4A6075' },
-  MEDIUM: { label: 'Moyenne', color: '#1565A8' },
-  HIGH: { label: 'Haute', color: '#B86E00' },
-  CRITICAL: { label: 'Critique', color: '#B42318' },
+  MEDIUM: { label: 'Moyenne', color: '#27348B' },
+  HIGH: { label: 'Haute', color: '#C77700' },
+  CRITICAL: { label: 'Critique', color: '#C62E2E' },
 };
 
 export function PriorityTag({ priority }: { priority: Priority }) {
@@ -152,7 +152,7 @@ export const PRIORITY_LABELS = Object.fromEntries(
 ) as Record<Priority, string>;
 
 export function SimpleTag({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'warn' | 'bad' | 'good' | 'info' }) {
-  const color = { neutral: '#4A6075', warn: '#B86E00', bad: '#B42318', good: '#1F7A4C', info: '#1565A8' }[tone];
+  const color = { neutral: '#4A6075', warn: '#C77700', bad: '#C62E2E', good: '#1E8E5A', info: '#27348B' }[tone];
   return <Tag color={color} label={label} />;
 }
 

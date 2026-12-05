@@ -2,9 +2,9 @@ import { Box, Typography } from '@mui/material';
 import type { Verdict } from '../api/types';
 
 const META: Record<Verdict, { bg: string; label: string }> = {
-  VERT: { bg: '#1F7A4C', label: 'VERT' },
-  ORANGE: { bg: '#B86E00', label: 'ORANGE' },
-  ROUGE: { bg: '#B42318', label: 'ROUGE' },
+  VERT: { bg: '#1E8E5A', label: 'VERT' },
+  ORANGE: { bg: '#C77700', label: 'ORANGE' },
+  ROUGE: { bg: '#C62E2E', label: 'ROUGE' },
 };
 
 export function VerdictChip({ verdict }: { verdict: Verdict }) {

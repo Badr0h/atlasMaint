@@ -88,11 +88,13 @@ public class RagEvaluationRunner {
             Long equipmentId = q.equipmentCode() == null ? null
                     : equipments.findByCode(q.equipmentCode()).map(Equipment::getId).orElse(null);
             AssistAnswer a = assistant.answer(
-                    new RagAssistUseCase.AssistRequest(q.question(), equipmentId, null, List.of(), false),
+                    new RagAssistUseCase.AssistRequest(q.question(), equipmentId, null, List.of(), false, null),
                     RagAssistUseCase.Listener.NONE);
             List<String> cited = a.sources().stream().map(RagAssistUseCase.Source::fileName).distinct().toList();
-            boolean correct = q.answerable() ? !a.refused() && !a.unavailable() && citesExpected(q, cited) && hasKeyword(q, a.answer())
-                    : a.refused();
+            boolean grounded = RagAssistUseCase.GROUNDED.equals(a.mode()) || RagAssistUseCase.LIVE_DATA.equals(a.mode());
+            boolean correct = q.answerable()
+                    ? grounded && !a.refused() && !a.unavailable() && citesExpected(q, cited) && hasKeyword(q, a.answer())
+                    : RagAssistUseCase.GENERAL.equals(a.mode()) || a.refused();
             results.add(new EvalResult(q.id(), q.question(), q.answerable(), a.refused(), correct, cited,
                     a.bestSimilarity(), a.latencyMs(), a.answer()));
             log.info("Éval {} : {} (refus={}, sim={})", q.id(), correct ? "OK" : "KO", a.refused(), a.bestSimilarity());

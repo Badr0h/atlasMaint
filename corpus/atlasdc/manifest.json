@@ -88,5 +88,53 @@
     "title": "Retour d'expérience - Échec de démarrage GE-02 lors de l'essai mensuel",
     "type": "REPORT",
     "model": "C32"
+  },
+  {
+    "file": "SITE_AtlasDC.md",
+    "title": "Site AtlasDC — présentation du data center",
+    "type": "REFERENCE",
+    "model": null
+  },
+  {
+    "file": "INV_Equipements_Groupes.md",
+    "title": "Inventaire des équipements et des groupes de redondance AtlasDC",
+    "type": "REFERENCE",
+    "model": null
+  },
+  {
+    "file": "ORG_Roles_AtlasMaint.md",
+    "title": "Rôles et responsabilités dans AtlasMaint",
+    "type": "POLICY",
+    "model": null
+  },
+  {
+    "file": "GUIDE_AtlasMaint.md",
+    "title": "Guide d'utilisation d'AtlasMaint",
+    "type": "GUIDE",
+    "model": null
+  },
+  {
+    "file": "PROC_Cycle_OT_et_Garde.md",
+    "title": "Cycle de vie d'un ordre de travail et garde de redondance",
+    "type": "PROCEDURE",
+    "model": null
+  },
+  {
+    "file": "PROC_Preventif_et_Stock.md",
+    "title": "Maintenance préventive et pièces de rechange à AtlasDC",
+    "type": "PROCEDURE",
+    "model": null
+  },
+  {
+    "file": "REF_Indicateurs.md",
+    "title": "Définition des indicateurs de pilotage AtlasDC",
+    "type": "REFERENCE",
+    "model": null
+  },
+  {
+    "file": "GLOSSAIRE_FAQ.md",
+    "title": "Glossaire et questions fréquentes AtlasDC",
+    "type": "FAQ",
+    "model": null
   }
 ]

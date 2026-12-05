@@ -4,6 +4,8 @@ import ThumbDownOutlinedIcon from '@mui/icons-material/ThumbDownOutlined';
 import ThumbUpOutlinedIcon from '@mui/icons-material/ThumbUpOutlined';
 import { Box, Button, Chip, CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
 import { Fragment, type ReactNode } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { AssistSource, ChatMessage } from '../../api/types';
 import { Mono } from '../../components/ui';
 import { inFlight } from './messages';
@@ -57,7 +59,7 @@ function Streaming({ message }: { message: ChatMessage }) {
               height: '1em',
               ml: 0.25,
               verticalAlign: 'text-bottom',
-              bgcolor: '#1F7A4C',
+              bgcolor: '#1E8E5A',
               animation: 'atlas-blink 1s steps(2) infinite',
               '@keyframes atlas-blink': { to: { visibility: 'hidden' } },
             }}
@@ -97,6 +99,13 @@ function Answer({ message, onRetry, onFeedback, retryDisabled }: Props) {
 
   const refused = a.refused;
   const level = LEVELS[a.confidenceLevel] ?? a.confidenceLevel;
+  const mode = a.mode ?? (a.fromCache ? 'GROUNDED' : 'GROUNDED');
+  const modeChip =
+    mode === 'GENERAL' ? (
+      <Chip size="small" label="Réponse générale, non sourcée" color="warning" variant="outlined" sx={{ height: 22 }} />
+    ) : mode === 'LIVE_DATA' ? (
+      <Chip size="small" label="Données du moment" color="info" variant="outlined" sx={{ height: 22 }} />
+    ) : null;
   const similarQuestion =
     a.fromCache && a.cachedQuestion && a.cachedQuestion.trim() !== message.question.trim() ? a.cachedQuestion : null;
 
@@ -106,6 +115,7 @@ function Answer({ message, onRetry, onFeedback, retryDisabled }: Props) {
       label={refused ? 'Assistant · information absente du corpus' : `Assistant · confiance ${level} (${Math.round(a.confidence)} %)`}
       extra={
         <>
+          {modeChip}
           {a.fromCache && (
             <Tooltip title={similarQuestion ? `Réponse reprise d'une question équivalente : « ${similarQuestion} »` : 'Réponse déjà connue, servie instantanément'}>
               <Chip size="small" icon={<BoltIcon />} label="Réponse connue" variant="outlined" color="success" sx={{ height: 22 }} />
@@ -139,9 +149,13 @@ function Answer({ message, onRetry, onFeedback, retryDisabled }: Props) {
         </>
       }
     >
-      <Typography variant="body2" component="div" sx={{ whiteSpace: 'pre-wrap' }}>
-        {refused ? a.refusalReason : withCitations(a.answer ?? '', a.sources)}
-      </Typography>
+      <Box className="markdown">
+        {refused ? (
+          <Typography variant="body2">{a.refusalReason}</Typography>
+        ) : (
+          <AnswerMarkdown text={a.answer ?? ''} sources={a.sources} />
+        )}
+      </Box>
       {a.sources.length > 0 && <Sources sources={a.sources} dimmed={refused} />}
     </Bubble>
   );
@@ -201,9 +215,9 @@ function Bubble({
   'aria-live'?: 'polite';
 }) {
   const style = {
-    user: { bg: '#EAF2F9', border: '#1565A8' },
-    ok: { bg: '#F4FBF7', border: '#1F7A4C' },
-    refused: { bg: '#FFF7EB', border: '#B86E00' },
+    user: { bg: '#EAF2F9', border: '#27348B' },
+    ok: { bg: '#F4FBF7', border: '#1E8E5A' },
+    refused: { bg: '#FFF7EB', border: '#C77700' },
   }[tone];
   return (
     <Box
@@ -228,6 +242,33 @@ function Bubble({
   );
 }
 
+function AnswerMarkdown({ text, sources }: { text: string; sources: AssistSource[] }) {
+  const linked = text.replace(/\[(D\d+)\]/g, '[$1](#src-$1)').replace(/\[(\d+)\](?!\()/g, '[$1](#src-$1)');
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        a: ({ href, children }) => {
+          if (!href?.startsWith('#src-')) return <span>{children}</span>;
+          const key = href.slice(5);
+          const live = key.startsWith('D');
+          const index = Number(live ? key.slice(1) : key);
+          const src = sources.find((s) => s.index === index && s.fileName.startsWith('live:') === live);
+          return (
+            <Tooltip title={src ? `${src.title} — ${src.excerpt}` : 'Source'}>
+              <Box component="span" className="mono" sx={{ color: '#27348B', fontWeight: 600, fontSize: '0.8em', cursor: 'help' }}>
+                {children}
+              </Box>
+            </Tooltip>
+          );
+        },
+      }}
+    >
+      {linked}
+    </ReactMarkdown>
+  );
+}
+
 /** Met en évidence les marqueurs [n] et les relie à la source citée. */
 function withCitations(text: string, sources: AssistSource[]) {
   return text.split(/(\[\d+\])/g).map((part, i) => {
@@ -236,7 +277,7 @@ function withCitations(text: string, sources: AssistSource[]) {
     const src = sources.find((s) => s.index === Number(m[1]));
     return (
       <Tooltip key={i} title={src ? `${src.fileName}${src.page ? ` p. ${src.page}` : ''}` : 'Source'}>
-        <Box component="span" className="mono" sx={{ color: '#1565A8', fontWeight: 600, fontSize: '0.8em', cursor: 'help' }}>
+        <Box component="span" className="mono" sx={{ color: '#27348B', fontWeight: 600, fontSize: '0.8em', cursor: 'help' }}>
           {part}
         </Box>
       </Tooltip>

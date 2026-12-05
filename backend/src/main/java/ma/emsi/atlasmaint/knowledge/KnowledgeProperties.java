@@ -25,6 +25,10 @@ public class KnowledgeProperties {
     private double cacheSimilarity = 0.96;
     /** Nombre maximal d'extraits d'un même document dans le contexte (diversité des sources). */
     private int maxChunksPerDocument = 3;
+    /** Plafond de tokens générés : au-delà, le modèle tourne pour rien sur CPU. */
+    private int numPredict = 600;
+    /** Fenêtre de contexte. 4096 suffit aux extraits et va plus vite que 8192 sur CPU. */
+    private int numCtx = 4096;
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
@@ -56,4 +60,8 @@ public class KnowledgeProperties {
     public void setCacheSimilarity(double cacheSimilarity) { this.cacheSimilarity = cacheSimilarity; }
     public int getMaxChunksPerDocument() { return maxChunksPerDocument; }
     public void setMaxChunksPerDocument(int maxChunksPerDocument) { this.maxChunksPerDocument = maxChunksPerDocument; }
+    public int getNumPredict() { return numPredict; }
+    public void setNumPredict(int numPredict) { this.numPredict = numPredict; }
+    public int getNumCtx() { return numCtx; }
+    public void setNumCtx(int numCtx) { this.numCtx = numCtx; }
 }

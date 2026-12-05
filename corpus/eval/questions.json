@@ -28,5 +28,10 @@
   {"id": "Q27", "question": "Quel est le prix actuel du gasoil au Maroc ?", "equipmentCode": "GE-01", "answerable": false, "expectedSources": [], "expectedKeywords": []},
   {"id": "Q28", "question": "Quelle est la procédure de maintenance de l'ascenseur du bâtiment administratif ?", "equipmentCode": null, "answerable": false, "expectedSources": [], "expectedKeywords": []},
   {"id": "Q29", "question": "Comment réinitialiser le mot de passe administrateur de la GTB Schneider EcoStruxure ?", "equipmentCode": null, "answerable": false, "expectedSources": [], "expectedKeywords": []},
-  {"id": "Q30", "question": "Quelle est la périodicité de vérification des extincteurs à CO2 ?", "equipmentCode": null, "answerable": false, "expectedSources": [], "expectedKeywords": []}
+  {"id": "Q30", "question": "Quelle est la périodicité de vérification des extincteurs à CO2 ?", "equipmentCode": null, "answerable": false, "expectedSources": [], "expectedKeywords": []},
+  {"id": "Q31", "question": "Où se situe le data center AtlasDC et quel est son niveau ?", "equipmentCode": null, "answerable": true, "expectedSources": ["SITE_AtlasDC.md"], "expectedKeywords": ["Casablanca", "Tier"]},
+  {"id": "Q32", "question": "Qui peut accorder une dérogation quand la garde est rouge ?", "equipmentCode": null, "answerable": true, "expectedSources": ["ORG_Roles_AtlasMaint.md", "PROC_Cycle_OT_et_Garde.md"], "expectedKeywords": ["responsable"]},
+  {"id": "Q33", "question": "Comment est calculé le MTBF ?", "equipmentCode": null, "answerable": true, "expectedSources": ["REF_Indicateurs.md"], "expectedKeywords": ["panne"]},
+  {"id": "Q34", "question": "Quelle est la capitale de l'Australie ?", "equipmentCode": null, "answerable": false, "expectedSources": [], "expectedKeywords": []},
+  {"id": "Q35", "question": "Comment fonctionne un cycle frigorifique à compression en général ?", "equipmentCode": null, "answerable": false, "expectedSources": [], "expectedKeywords": []}
 ]

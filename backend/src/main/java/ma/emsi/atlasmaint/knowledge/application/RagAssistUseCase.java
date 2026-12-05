@@ -39,6 +39,11 @@ public class RagAssistUseCase {
     public record Source(int index, String title, String fileName, Integer page, String section, String excerpt, double similarity) {
     }
 
+    public static final String GROUNDED = "GROUNDED";
+    public static final String LIVE_DATA = "LIVE_DATA";
+    public static final String GENERAL = "GENERAL";
+    public static final String UNAVAILABLE = "UNAVAILABLE";
+
     public record AssistAnswer(
             String answer,
             boolean refused,
@@ -52,11 +57,12 @@ public class RagAssistUseCase {
             String context,
             long latencyMs,
             boolean fromCache,
-            String cachedQuestion
+            String cachedQuestion,
+            String mode
     ) {
         AssistAnswer withRuntime(String newContext, long latency, boolean cached, String originalQuestion) {
             return new AssistAnswer(answer, refused, refusalReason, unavailable, sources, confidence, confidenceLevel,
-                    bestSimilarity, threshold, newContext, latency, cached, originalQuestion);
+                    bestSimilarity, threshold, newContext, latency, cached, originalQuestion, mode);
         }
     }
 
@@ -65,7 +71,7 @@ public class RagAssistUseCase {
     }
 
     public record AssistRequest(String question, Long equipmentId, Long workOrderId, List<PriorExchange> history,
-                                boolean useCache) {
+                                boolean useCache, Long userId) {
     }
 
     /** Étapes visibles côté interface pendant le traitement. */
@@ -98,6 +104,7 @@ public class RagAssistUseCase {
     private final AnswerCachePort cache;
     private final KnowledgeProperties props;
     private final ObjectMapper json;
+    private final LiveDataService liveData;
     /** Ollama traite une génération à la fois : les suivantes attendent leur tour au lieu d'expirer. */
     private final Semaphore generation = new Semaphore(1, true);
 
@@ -109,7 +116,8 @@ public class RagAssistUseCase {
             EmbeddingProviderPort embeddings,
             AnswerCachePort cache,
             KnowledgeProperties props,
-            ObjectMapper json
+            ObjectMapper json,
+            LiveDataService liveData
     ) {
         this.contextBuilder = contextBuilder;
         this.retrieval = retrieval;
@@ -119,6 +127,7 @@ public class RagAssistUseCase {
         this.cache = cache;
         this.props = props;
         this.json = json;
+        this.liveData = liveData;
     }
 
     public AssistAnswer answer(AssistRequest req, Listener listener) {
@@ -130,7 +139,9 @@ public class RagAssistUseCase {
             return timed(start, unavailable("L'assistant IA est désactivé sur cette instance.", ctx, threshold, List.of()));
         }
 
-        boolean cacheable = req.useCache() && props.isCacheEnabled() && req.history().isEmpty() && req.workOrderId() == null;
+        List<LiveDataService.Fact> facts = liveData.collect(QuestionIntent.detect(req.question()), req.userId());
+        boolean live = !facts.isEmpty();
+        boolean cacheable = req.useCache() && props.isCacheEnabled() && req.history().isEmpty() && req.workOrderId() == null && !live;
         String normalized = QuestionNormalizer.normalize(req.question());
         String version = cacheable ? cache.corpusVersion() : null;
         if (cacheable) {
@@ -156,24 +167,32 @@ public class RagAssistUseCase {
             chunks = retrieval.retrieve(retrievalQuery, embedding, ctx.modelId());
         } catch (RuntimeException ex) {
             log.warn("Recherche RAG indisponible : {}", ex.getMessage());
+            if (live) {
+                return timed(start, direct(facts, ctx, threshold));
+            }
             return timed(start, unavailable(
                     "Le moteur d'IA local (Ollama) ne répond pas pour le moment. Réessayez dans quelques instants.",
                     ctx, threshold, List.of()));
         }
         double best = chunks.stream().mapToDouble(RetrievedChunk::similarity).max().orElse(0);
+        boolean evidence = RagEvidencePolicy.hasEvidence(chunks, threshold);
 
-        if (!RagEvidencePolicy.hasEvidence(chunks, threshold)) {
-            return timed(start, refusal(
-                    "Information introuvable dans le corpus documentaire : aucun extrait ne dépasse le seuil de similarité ("
-                            + pct(best) + " < " + pct(threshold) + ").", ctx, best, threshold));
+        if (!evidence && live) {
+            return timed(start, direct(facts, ctx, threshold));
+        }
+        if (!evidence) {
+            return timed(start, general(req, ctx, threshold, best, listener));
         }
 
         List<RetrievedChunk> usable = RagEvidencePolicy.usable(chunks, threshold);
         String answer;
         try {
-            answer = generate(req, ctx, usable, listener).strip();
+            answer = generate(req, ctx, usable, facts, false, listener).strip();
         } catch (RuntimeException ex) {
             log.warn("Génération LLM indisponible : {}", ex.getMessage());
+            if (live) {
+                return timed(start, direct(facts, ctx, threshold));
+            }
             return timed(start, unavailable(
                     "Le modèle de langage local n'a pas pu rédiger la réponse. Voici les extraits les plus pertinents du corpus.",
                     ctx, threshold, sources(usable, allIndexes(usable))));
@@ -184,23 +203,60 @@ public class RagAssistUseCase {
 
         AssistAnswer result;
         if (answer.contains(RagPromptBuilder.NOT_FOUND_MARKER)) {
+            if (live) {
+                return timed(start, direct(facts, ctx, threshold));
+            }
             result = refusal("Information introuvable dans le corpus documentaire : les extraits retrouvés ne répondent pas à la question.",
                     ctx, best, threshold);
         } else {
             Set<Integer> cited = citedIndexes(answer, usable.size());
-            List<Source> sources = sources(usable, cited.isEmpty() ? allIndexes(usable) : cited);
-            double avg = sources.stream().mapToDouble(Source::similarity).average().orElse(0);
-            double confidence = ConfidenceCalculator.compute(avg, sources.size());
+            List<Source> sources = new ArrayList<>(sources(usable, cited.isEmpty() ? allIndexes(usable) : cited));
+            sources.addAll(liveSources(facts));
+            double avg = sources.stream().filter(s -> !LiveDataService.SOURCE_FILE.equals(s.fileName()))
+                    .mapToDouble(Source::similarity).average().orElse(0);
+            double confidence = ConfidenceCalculator.compute(avg, Math.max(1, sources.size() - facts.size()));
             result = new AssistAnswer(answer, false, null, false, sources, confidence,
-                    ConfidenceCalculator.level(confidence), best, threshold, ctx.summary(), 0, false, null);
+                    ConfidenceCalculator.level(confidence), best, threshold, ctx.summary(), 0, false, null,
+                    live ? LIVE_DATA : GROUNDED);
         }
-        if (cacheable) {
+        if (cacheable && GROUNDED.equals(result.mode()) && !result.refused()) {
             storeInCache(normalized, embedding, ctx.equipmentId(), version, req.question(), result);
         }
         return timed(start, result);
     }
 
-    private String generate(AssistRequest req, InterventionContext ctx, List<RetrievedChunk> usable, Listener listener)
+    private AssistAnswer general(AssistRequest req, InterventionContext ctx, double threshold, double best, Listener listener) {
+        String answer;
+        try {
+            answer = generate(req, ctx, List.of(), List.of(), true, listener).strip();
+        } catch (RuntimeException ex) {
+            log.warn("Réponse générale indisponible : {}", ex.getMessage());
+            return unavailable("Le modèle n'a pas pu répondre. Réessayez dans quelques instants.", ctx, threshold, List.of());
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return unavailable("Traitement interrompu.", ctx, threshold, List.of());
+        }
+        double confidence = 25;
+        return new AssistAnswer(answer, false, null, false, List.of(), confidence, "LOW", best, threshold,
+                ctx.summary(), 0, false, null, GENERAL);
+    }
+
+    private AssistAnswer direct(List<LiveDataService.Fact> facts, InterventionContext ctx, double threshold) {
+        return new AssistAnswer(LiveDataService.render(facts), false, null, false, liveSources(facts),
+                95, "HIGH", 1, threshold, ctx.summary(), 0, false, null, LIVE_DATA);
+    }
+
+    private static List<Source> liveSources(List<LiveDataService.Fact> facts) {
+        List<Source> out = new ArrayList<>();
+        for (int i = 0; i < facts.size(); i++) {
+            LiveDataService.Fact fact = facts.get(i);
+            out.add(new Source(i + 1, fact.title(), LiveDataService.SOURCE_FILE, null, null, excerpt(fact.body()), 1));
+        }
+        return out;
+    }
+
+    private String generate(AssistRequest req, InterventionContext ctx, List<RetrievedChunk> usable,
+                            List<LiveDataService.Fact> facts, boolean general, Listener listener)
             throws InterruptedException {
         if (!generation.tryAcquire()) {
             listener.stage(Stage.QUEUED);
@@ -209,8 +265,8 @@ public class RagAssistUseCase {
         try {
             listener.stage(Stage.GENERATING);
             List<Turn> turns = toTurns(req.history());
-            String system = prompts.systemPrompt();
-            String user = prompts.userPrompt(req.question(), ctx.prompt(), usable);
+            String system = prompts.systemPrompt(general);
+            String user = prompts.userPrompt(req.question(), ctx.prompt(), usable, facts);
             MarkerFilter firstAttempt = new MarkerFilter(listener::token);
             try {
                 return llm.stream(system, turns, user, firstAttempt);
@@ -273,11 +329,11 @@ public class RagAssistUseCase {
     }
 
     private static AssistAnswer refusal(String reason, InterventionContext ctx, double best, double threshold) {
-        return new AssistAnswer(null, true, reason, false, List.of(), 0, "LOW", best, threshold, ctx.summary(), 0, false, null);
+        return new AssistAnswer(null, true, reason, false, List.of(), 0, "LOW", best, threshold, ctx.summary(), 0, false, null, GROUNDED);
     }
 
     private static AssistAnswer unavailable(String reason, InterventionContext ctx, double threshold, List<Source> sources) {
-        return new AssistAnswer(null, false, reason, true, sources, 0, "LOW", 0, threshold, ctx.summary(), 0, false, null);
+        return new AssistAnswer(null, false, reason, true, sources, 0, "LOW", 0, threshold, ctx.summary(), 0, false, null, UNAVAILABLE);
     }
 
     static Set<Integer> citedIndexes(String answer, int max) {

@@ -82,7 +82,7 @@ public class OllamaClient {
                 "model", props.getChatModel(),
                 "stream", true,
                 "keep_alive", props.getKeepAlive(),
-                "options", Map.of("temperature", 0.1, "num_ctx", 8192),
+                "options", Map.of("temperature", 0.1, "num_ctx", props.getNumCtx(), "num_predict", props.getNumPredict()),
                 "messages", messages);
 
         return http.post().uri("/api/chat")

@@ -111,10 +111,10 @@ function ManagerHome() {
       {orders.data && (
         <>
           <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
-            <Count label="Bloqués par la garde" value={blocked.length} tone={blocked.length ? '#B42318' : undefined} />
-            <Count label="Sans technicien" value={unassigned.length} tone={unassigned.length ? '#B86E00' : undefined} />
-            <Count label="En retard" value={overdue.length} tone={overdue.length ? '#B86E00' : undefined} />
-            <Count label="Pièces sous le seuil" value={lowStock.length} tone={lowStock.length ? '#B86E00' : undefined} />
+            <Count label="Bloqués par la garde" value={blocked.length} tone={blocked.length ? '#C62E2E' : undefined} />
+            <Count label="Sans technicien" value={unassigned.length} tone={unassigned.length ? '#C77700' : undefined} />
+            <Count label="En retard" value={overdue.length} tone={overdue.length ? '#C77700' : undefined} />
+            <Count label="Pièces sous le seuil" value={lowStock.length} tone={lowStock.length ? '#C77700' : undefined} />
           </Box>
           <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, alignItems: 'start' }}>
             <Section title="Démarrages bloqués (ROUGE) : dérogation ou report">

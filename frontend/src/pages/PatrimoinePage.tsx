@@ -192,9 +192,9 @@ function GroupCard({ group, selected, onSelect }: { group: GroupState; selected:
         color: 'inherit',
         cursor: 'pointer',
         border: '1px solid',
-        borderColor: selected ? '#1565A8' : 'divider',
+        borderColor: selected ? '#27348B' : 'divider',
         boxShadow: selected ? '0 0 0 2px rgba(21,101,168,0.25)' : undefined,
-        '&:hover': { borderColor: '#1565A8' },
+        '&:hover': { borderColor: '#27348B' },
       }}
     >
       <VerdictStripe verdict={group.state} />
@@ -223,7 +223,7 @@ function GroupCard({ group, selected, onSelect }: { group: GroupState; selected:
                 width: 10,
                 height: 10,
                 borderRadius: '2px',
-                bgcolor: m.available ? (m.status === 'DEGRADED' ? '#B86E00' : '#1F7A4C') : '#B42318',
+                bgcolor: m.available ? (m.status === 'DEGRADED' ? '#C77700' : '#1E8E5A') : '#C62E2E',
               }}
             />
           ))}

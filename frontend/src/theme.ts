@@ -1,26 +1,29 @@
 import { createTheme } from '@mui/material/styles';
 
+const condensed = '"IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif';
+
 export const theme = createTheme({
   palette: {
     mode: 'light',
-    primary: { main: '#1565A8', dark: '#0D3F6B', contrastText: '#fff' },
-    secondary: { main: '#1F7A4C' },
-    warning: { main: '#B86E00' },
-    error: { main: '#B42318' },
-    success: { main: '#1F7A4C' },
-    text: { primary: '#0D2137', secondary: '#4A6075' },
-    background: { default: '#F3F6F9', paper: '#FFFFFF' },
-    divider: '#D7E0EA',
+    primary: { main: '#27348B', dark: '#1B245F', contrastText: '#fff' },
+    secondary: { main: '#169BC4' },
+    info: { main: '#169BC4' },
+    warning: { main: '#C77700' },
+    error: { main: '#C62E2E' },
+    success: { main: '#1E8E5A' },
+    text: { primary: '#1A2238', secondary: '#4E5872' },
+    background: { default: '#F4F6FA', paper: '#FFFFFF' },
+    divider: '#D5DCEA',
   },
   typography: {
-    fontFamily: '"Outfit", system-ui, sans-serif',
-    h4: { fontWeight: 700, letterSpacing: '-0.02em' },
-    h5: { fontWeight: 650, letterSpacing: '-0.015em' },
-    h6: { fontWeight: 600 },
+    fontFamily: '"IBM Plex Sans", system-ui, sans-serif',
+    h4: { fontFamily: condensed, fontWeight: 600, letterSpacing: '-0.02em' },
+    h5: { fontFamily: condensed, fontWeight: 600, letterSpacing: '-0.015em' },
+    h6: { fontFamily: condensed, fontWeight: 600 },
     button: { textTransform: 'none', fontWeight: 600 },
-    overline: { letterSpacing: '0.04em', textTransform: 'none', fontWeight: 600 },
+    overline: { letterSpacing: '0.01em', textTransform: 'none', fontWeight: 600 },
   },
-  shape: { borderRadius: 6 },
+  shape: { borderRadius: 8 },
   components: {
     MuiCssBaseline: {
       styleOverrides: {
@@ -31,37 +34,40 @@ export const theme = createTheme({
       defaultProps: { elevation: 0 },
       styleOverrides: {
         root: {
-          border: '1px solid #D7E0EA',
+          border: '1px solid #D5DCEA',
           backgroundImage: 'none',
         },
       },
     },
     MuiButton: {
       styleOverrides: {
-        root: { borderRadius: 6 },
+        root: { borderRadius: 8 },
         contained: { boxShadow: 'none', '&:hover': { boxShadow: 'none' } },
       },
     },
     MuiTableCell: {
       styleOverrides: {
         head: {
-          fontFamily: '"IBM Plex Mono", monospace',
           fontSize: '0.75rem',
           fontWeight: 600,
-          color: '#4A6075',
-          borderBottomColor: '#D7E0EA',
+          color: '#4E5872',
+          backgroundColor: '#F7F8FC',
+          borderBottomColor: '#D5DCEA',
+          position: 'sticky',
+          top: 0,
+          zIndex: 1,
         },
-        body: { borderBottomColor: '#E6EDF4' },
+        body: { borderBottomColor: '#EEF1F6' },
       },
     },
     MuiChip: {
       styleOverrides: {
-        root: { borderRadius: 4, fontWeight: 600 },
+        root: { borderRadius: 6, fontWeight: 600 },
       },
     },
     MuiAlert: {
       styleOverrides: {
-        root: { borderRadius: 6 },
+        root: { borderRadius: 8 },
       },
     },
   },

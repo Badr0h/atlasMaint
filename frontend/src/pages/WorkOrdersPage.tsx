@@ -3,6 +3,7 @@ import {
   Box,
   Button,
   MenuItem,
+  Paper,
   Stack,
   Tab,
   Table,
@@ -12,6 +13,8 @@ import {
   TableRow,
   Tabs,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
 import { useMemo, useState } from 'react';
@@ -50,6 +53,7 @@ export function WorkOrdersPage() {
   const canManage = hasAnyRole('MAINTENANCE_MANAGER', 'ADMIN');
   const [mine, setMine] = useState(isTechnician);
   const [statusFilter, setStatusFilter] = useState<'OPEN' | WorkOrderStatus | 'ALL'>('OPEN');
+  const [view, setView] = useState<'list' | 'board'>('list');
   const [query, setQuery] = useState('');
   const orders = useLoad((a) => a.workOrders.list(mine), [mine]);
   const [flash, setFlash] = useState<Flash | null>(null);
@@ -127,7 +131,11 @@ export function WorkOrdersPage() {
           </Tabs>
         }
         actions={
-          <Box sx={{ display: 'flex', gap: 1 }}>
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+            <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)} aria-label="Présentation">
+              <ToggleButton value="list">Liste</ToggleButton>
+              <ToggleButton value="board">Par statut</ToggleButton>
+            </ToggleButtonGroup>
             <TextField
               size="small"
               placeholder="Rechercher (réf., équipement…)"
@@ -154,6 +162,17 @@ export function WorkOrdersPage() {
         }
       >
         <LoadState loading={orders.loading && !orders.data} error={orders.error} />
+        {view === 'board' ? (
+          <StatusBoard
+            rows={rows}
+            canManage={canManage}
+            onOpen={setDetailId}
+            onAssign={setAssigning}
+            onStart={setStarting}
+            onClose={setClosing}
+            onCancel={cancel}
+          />
+        ) : (
         <Table size="small">
           <TableHead>
             <TableRow>
@@ -238,6 +257,7 @@ export function WorkOrdersPage() {
             )}
           </TableBody>
         </Table>
+        )}
       </Section>
 
       <GuardDialog
@@ -278,5 +298,83 @@ export function WorkOrdersPage() {
       />
       <WorkOrderDrawer workOrderId={detailId} onClose={() => setDetailId(null)} />
     </Stack>
+  );
+}
+
+const BOARD: WorkOrderStatus[] = ['CREATED', 'ASSIGNED', 'IN_PROGRESS', 'DONE'];
+
+function StatusBoard({
+  rows,
+  canManage,
+  onOpen,
+  onAssign,
+  onStart,
+  onClose,
+  onCancel,
+}: {
+  rows: WorkOrder[];
+  canManage: boolean;
+  onOpen: (id: number) => void;
+  onAssign: (wo: WorkOrder) => void;
+  onStart: (wo: WorkOrder) => void;
+  onClose: (wo: WorkOrder) => void;
+  onCancel: (wo: WorkOrder) => void;
+}) {
+  return (
+    <Box sx={{ display: 'grid', gap: 1.5, p: 1.5, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, alignItems: 'start' }}>
+      {BOARD.map((status) => {
+        const items = rows.filter((wo) => wo.status === status);
+        return (
+          <Box key={status}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+              <WorkOrderStatusTag status={status} />
+              <Typography variant="caption" color="text.secondary">
+                {items.length}
+              </Typography>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              {items.length === 0 && (
+                <Typography variant="caption" color="text.secondary" sx={{ px: 0.5 }}>
+                  Rien dans cette colonne.
+                </Typography>
+              )}
+              {items.map((wo) => (
+                <Paper
+                  key={wo.id}
+                  component="button"
+                  type="button"
+                  onClick={() => onOpen(wo.id)}
+                  sx={{ p: 1.25, textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer', borderLeft: '3px solid #27348B' }}
+                >
+                  <Mono strong>{wo.reference}</Mono>
+                  <Typography variant="body2" sx={{ mt: 0.25 }}>
+                    {wo.equipmentCode}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    {wo.title}
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 1 }} onClick={(e) => e.stopPropagation()}>
+                    <PriorityTag priority={wo.priority} />
+                    {wo.guardVerdict && <VerdictChip verdict={wo.guardVerdict} />}
+                    {canManage && (status === 'CREATED' || status === 'ASSIGNED') && (
+                      <Button size="small" onClick={() => onAssign(wo)}>Assigner</Button>
+                    )}
+                    {(status === 'CREATED' || status === 'ASSIGNED') && (
+                      <Button size="small" variant="contained" onClick={() => onStart(wo)}>Démarrer</Button>
+                    )}
+                    {status === 'IN_PROGRESS' && (
+                      <Button size="small" variant="contained" color="success" onClick={() => onClose(wo)}>Clôturer</Button>
+                    )}
+                    {canManage && status !== 'DONE' && (
+                      <Button size="small" color="inherit" onClick={() => onCancel(wo)}>Annuler</Button>
+                    )}
+                  </Box>
+                </Paper>
+              ))}
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
   );
 }

@@ -20,9 +20,9 @@ import { label, LoadState, MODE_LABELS } from './ui';
 import { VerdictChip } from './VerdictChip';
 
 const BANNER: Record<Verdict, { bg: string; border: string; title: string }> = {
-  VERT: { bg: '#F1F8F4', border: '#1F7A4C', title: 'Redondance conservée' },
-  ORANGE: { bg: '#FFF7EB', border: '#B86E00', title: 'Plus aucune marge pendant l’intervention' },
-  ROUGE: { bg: '#FDF1F0', border: '#B42318', title: 'Capacité insuffisante : démarrage bloqué' },
+  VERT: { bg: '#F1F8F4', border: '#1E8E5A', title: 'Redondance conservée' },
+  ORANGE: { bg: '#FFF7EB', border: '#C77700', title: 'Plus aucune marge pendant l’intervention' },
+  ROUGE: { bg: '#FDF1F0', border: '#C62E2E', title: 'Capacité insuffisante : démarrage bloqué' },
 };
 
 const MIN_JUSTIFICATION = 15;
@@ -143,9 +143,9 @@ export function GuardDialog({ workOrder, onClose, onStarted }: Props) {
                           fontWeight: 600,
                           borderRadius: 1,
                           border: '1px solid',
-                          borderColor: target ? banner.border : m.available ? '#1F7A4C55' : '#B4231855',
+                          borderColor: target ? banner.border : m.available ? '#1E8E5A55' : '#C62E2E55',
                           bgcolor: target ? `${banner.border}18` : m.available ? '#F1F8F4' : '#FDF1F0',
-                          color: m.available ? '#0D2137' : '#B42318',
+                          color: m.available ? '#0D2137' : '#C62E2E',
                           textDecoration: m.available ? 'none' : 'line-through',
                         }}
                       >

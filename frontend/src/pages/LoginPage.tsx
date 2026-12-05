@@ -56,7 +56,7 @@ export function LoginPage() {
           justifyContent: 'flex-end',
           p: 6,
           background:
-            'linear-gradient(165deg, #0D2137 0%, #102A43 45%, #1565A8 120%)',
+            'linear-gradient(165deg, #1B245F 0%, #27348B 55%, #169BC4 140%)',
           color: '#E8EEF4',
           position: 'relative',
           overflow: 'hidden',
@@ -68,23 +68,22 @@ export function LoginPage() {
             inset: 0,
             opacity: 0.18,
             backgroundImage:
-              'linear-gradient(#5BA3D9 1px, transparent 1px), linear-gradient(90deg, #5BA3D9 1px, transparent 1px)',
+              'linear-gradient(#169BC4 1px, transparent 1px), linear-gradient(90deg, #169BC4 1px, transparent 1px)',
             backgroundSize: '48px 48px',
             maskImage: 'linear-gradient(180deg, transparent, black 30%)',
           }}
         />
         <Box className="login-rise" sx={{ position: 'relative', maxWidth: 420 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: '2.75rem', letterSpacing: '-0.04em', color: '#fff' }}>
+          <Typography className="display" sx={{ fontWeight: 600, fontSize: '3rem', letterSpacing: '-0.03em', color: '#fff', lineHeight: 1 }}>
             AtlasMaint
           </Typography>
-          <Typography sx={{ mt: 1.5, fontSize: '1.05rem', lineHeight: 1.45, color: '#B7C7D6' }}>
-            Console de maintenance data center. Le garde-fou de redondance décide avant chaque
-            mise hors service.
+          <Typography sx={{ mt: 1.5, fontSize: '1.05rem', lineHeight: 1.5, color: '#D5DCF0', maxWidth: '36ch' }}>
+            La salle de contrôle d'AtlasDC. Avant chaque arrêt, la garde dit s'il reste assez d'unités pour tenir la charge.
           </Typography>
           <Stack direction="row" spacing={1} sx={{ mt: 3 }}>
-            <Box sx={{ width: 28, height: 8, bgcolor: '#1F7A4C', borderRadius: 1 }} />
-            <Box sx={{ width: 28, height: 8, bgcolor: '#B86E00', borderRadius: 1 }} />
-            <Box sx={{ width: 28, height: 8, bgcolor: '#B42318', borderRadius: 1 }} />
+            <Box sx={{ width: 28, height: 8, bgcolor: '#1E8E5A', borderRadius: 1 }} />
+            <Box sx={{ width: 28, height: 8, bgcolor: '#C77700', borderRadius: 1 }} />
+            <Box sx={{ width: 28, height: 8, bgcolor: '#C62E2E', borderRadius: 1 }} />
           </Stack>
         </Box>
       </Box>
@@ -106,14 +105,14 @@ export function LoginPage() {
             maxWidth: 400,
             p: { xs: 2.5, sm: 3.5 },
             bgcolor: '#fff',
-            border: '1px solid #D7E0EA',
+            border: '1px solid #D5DCEA',
           }}
         >
           <Typography variant="h5" sx={{ mb: 0.5 }}>
             Connexion
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-            Identifiants JWT — rôles ADMIN, RESPONSABLE, TECHNICIEN, DIRECTION.
+            Technicien, responsable, direction ou administrateur.
           </Typography>
           <Stack spacing={2}>
             {error && <Alert severity="error">{error}</Alert>}
