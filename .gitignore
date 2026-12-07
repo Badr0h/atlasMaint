@@ -30,6 +30,8 @@ frontend/.vite/
 *.tmp
 __pycache__/
 *.pyc
+~$*
+*.~lock.*
 
 # Local previews
 conception/preview*.png
