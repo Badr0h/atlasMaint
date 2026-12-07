@@ -3,11 +3,11 @@ Document interne. Quatre rôles existent. Un compte a un ou plusieurs rôles. Le
 
 1. Le technicien
 
-Le technicien exécute les ordres de travail qui lui sont affectés. Il voit ses OT en cours et à traiter dès l'accueil. Il peut consulter le patrimoine, le préventif, le stock et l'assistant. Il démarre une intervention : si la garde répond ORANGE, il doit confirmer qu'il a lu l'avertissement ; si elle répond ROUGE, il ne peut pas démarrer. Il ne crée pas de dérogation. Il clôture son OT avec un code panne, un rapport et les pièces sorties du stock. Il ne voit pas les tableaux de bord de pilotage, ni l'administration, ni le journal d'audit. Comptes de démonstration : technicien@atlasmaint.local (Karim Technicien) et technicien2@atlasmaint.local (Youssef Technicien).
+Le technicien exécute les ordres de travail qui lui sont affectés. Il voit ses OT en cours et à traiter dès l'accueil. Il peut consulter le patrimoine, le préventif, le stock et l'assistant (historique, conversation, contexte équipement). Il démarre une intervention : si la garde répond ORANGE, il doit confirmer qu'il a lu l'avertissement ; si elle répond ROUGE, il ne peut pas démarrer. Il ne crée pas de dérogation. Il clôture son OT avec un code panne, un rapport et les pièces sorties du stock. Il ne voit pas les tableaux de bord de pilotage, ni l'administration, ni le journal d'audit. Comptes de démonstration : technicien@atlasmaint.local (Karim Technicien) et technicien2@atlasmaint.local (Youssef Technicien).
 
 2. Le responsable maintenance
 
-Le responsable pilote l'équipe. Son accueil montre ce qui attend une décision : OT bloqués par une garde ROUGE, OT sans technicien, OT en retard, pièces sous leur seuil. Il crée les OT, les affecte, lance la génération du préventif, enregistre les réceptions de stock et accorde — lui seul — une dérogation de redondance, toujours avec une justification écrite. Il consulte les tableaux de bord et le journal d'audit. Il ne gère pas les comptes ni le corpus documentaire. Compte de démonstration : responsable@atlasmaint.local (Sara Responsable).
+Le responsable pilote l'équipe. Son accueil montre ce qui attend une décision : OT bloqués par une garde ROUGE, OT sans technicien, OT en retard, pièces sous leur seuil. Il crée les OT, les affecte, les annule (motif écrit dans la fenêtre d'annulation, au moins 15 caractères, versé à l'audit), lance la génération du préventif, enregistre les réceptions de stock et accorde — lui seul — une dérogation de redondance, toujours avec une justification écrite. Il consulte les tableaux de bord et le journal d'audit. Il ne gère pas les comptes ni le corpus documentaire. Compte de démonstration : responsable@atlasmaint.local (Sara Responsable).
 
 3. La direction
 
@@ -15,11 +15,11 @@ La direction lit, elle n'intervient pas. Son accueil résume la redondance du si
 
 4. L'administrateur
 
-L'administrateur a les droits du responsable sur l'exploitation, plus la gestion des comptes (création, rôles, activation) et du corpus de l'assistant (documents, ingestion, jeu d'évaluation). Il consulte l'audit. La dérogation de redondance reste réservée au responsable maintenance : l'administrateur ne se substitue pas à lui pour un démarrage ROUGE. Compte de démonstration : admin@atlasmaint.local.
+L'administrateur a les droits du responsable sur l'exploitation, y compris l'annulation d'un OT avec motif, plus la gestion des comptes (création, rôles, activation) et du corpus de l'assistant (documents, ingestion, jeu d'évaluation). Il consulte l'audit. La dérogation de redondance reste réservée au responsable maintenance : l'administrateur ne se substitue pas à lui pour un démarrage ROUGE. Compte de démonstration : admin@atlasmaint.local.
 
 5. Ce que chacun voit dans le menu
 
-Exploitation (accueil, patrimoine, ordres de travail, préventif, stock) : technicien, responsable, administrateur.
+Exploitation (accueil, patrimoine, ordres de travail, préventif, pièces) : technicien, responsable, administrateur. Le menu affiche « Pièces » pour le stock.
 Assistant : les mêmes, pas la direction.
 Tableaux de bord : responsable, direction, administrateur.
 Journal d'audit : responsable et administrateur.

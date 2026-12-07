@@ -22,16 +22,17 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApi, useLoad } from '../api/hooks';
 import type { AdminUser, EvaluationResult, RoleOption } from '../api/types';
 import { DOC_TYPE_LABELS, fmt, label, LoadState, Mono, PageHeader, Section, SimpleTag } from '../components/ui';
+import { c } from '../tokens';
 
 type AdminSection = 'users' | 'docs' | 'eval';
 
 const ADMIN_SECTIONS: { id: AdminSection; label: string; hint: string }[] = [
-  { id: 'users', label: 'Utilisateurs', hint: 'Comptes et rôles' },
+  { id: 'users', label: 'Utilisateurs', hint: 'Comptes, rôles et mots de passe' },
   { id: 'docs', label: 'Corpus', hint: 'Documents de l\'assistant' },
   { id: 'eval', label: 'Évaluation RAG', hint: 'Jeu de questions' },
 ];
@@ -41,7 +42,7 @@ export function AdminPage() {
   return (
     <Stack spacing={2.5}>
       <PageHeader title="Administration" subtitle="Comptes, documents que l'assistant a le droit de citer, et mesure de la qualité des réponses." />
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '220px 1fr' }, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '220px minmax(0, 1fr)' }, alignItems: 'start' }}>
         <Paper sx={{ p: 1 }}>
           {ADMIN_SECTIONS.map((item) => {
             const active = item.id === section;
@@ -62,8 +63,8 @@ export function AdminPage() {
                   py: 1,
                   borderRadius: 1,
                   cursor: 'pointer',
-                  bgcolor: active ? '#E7EEF8' : 'transparent',
-                  '&:hover': { bgcolor: active ? '#E7EEF8' : '#F4F6FA' },
+                  bgcolor: active ? c.petrolTint : 'transparent',
+                  '&:hover': { bgcolor: active ? c.petrolTint : c.hover },
                 }}
               >
                 <Typography variant="body2" sx={{ fontWeight: active ? 650 : 500 }}>
@@ -147,7 +148,7 @@ function UsersTab() {
                 </TableCell>
                 <TableCell align="right">
                   <Button size="small" onClick={() => setEditing(u)}>
-                    Rôles
+                    Modifier
                   </Button>
                 </TableCell>
               </TableRow>
@@ -199,8 +200,8 @@ function UserDialog({
 
   useEffect(() => {
     setSelected(user?.roles ?? ['TECHNICIAN']);
-    setEmail('');
-    setFullName('');
+    setEmail(user?.email ?? '');
+    setFullName(user?.fullName ?? '');
     setPassword('');
     setError(null);
   }, [user, open]);
@@ -208,33 +209,74 @@ function UserDialog({
   async function save() {
     setError(null);
     try {
-      if (user) await api.admin.setRoles(user.id, selected);
-      else await api.admin.createUser({ email: email.trim(), fullName: fullName.trim(), password, roles: selected });
+      if (user) {
+        const nameChanged = fullName.trim() !== user.fullName && fullName.trim().length >= 2;
+        const passwordSet = password.length >= 8;
+        if (nameChanged || passwordSet) {
+          await api.admin.updateUser(user.id, {
+            fullName: nameChanged ? fullName.trim() : undefined,
+            password: passwordSet ? password : undefined,
+          });
+        }
+        const rolesChanged =
+          selected.length !== user.roles.length || selected.some((r) => !user.roles.includes(r));
+        if (rolesChanged) {
+          await api.admin.setRoles(user.id, selected);
+        }
+        if (!nameChanged && !passwordSet && !rolesChanged) {
+          setError('Aucune modification à enregistrer');
+          return;
+        }
+      } else {
+        await api.admin.createUser({
+          email: email.trim(),
+          fullName: fullName.trim(),
+          password,
+          roles: selected,
+        });
+      }
       onSaved();
     } catch (e) {
       setError((e as Error).message);
     }
   }
 
-  const valid = selected.length > 0 && (user !== null || (email.includes('@') && fullName.trim() && password.length >= 8));
+  const valid = user
+    ? selected.length > 0 &&
+      fullName.trim().length >= 2 &&
+      (password.length === 0 || password.length >= 8)
+    : selected.length > 0 && email.includes('@') && fullName.trim().length >= 2 && password.length >= 8;
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>{user ? `Rôles de ${user.fullName}` : 'Nouveau compte'}</DialogTitle>
+      <DialogTitle>{user ? `Modifier ${user.fullName}` : 'Nouveau compte'}</DialogTitle>
       <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {!user && (
-          <>
-            <TextField label="Nom complet" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-            <TextField label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <TextField
-              label="Mot de passe initial"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              helperText="8 caractères minimum"
-            />
-          </>
-        )}
+        <TextField
+          label="Nom complet"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          fullWidth
+        />
+        <TextField
+          label="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          disabled={user !== null}
+          helperText={user ? 'L’email ne se modifie pas' : undefined}
+          fullWidth
+        />
+        <TextField
+          label={user ? 'Nouveau mot de passe' : 'Mot de passe initial'}
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          helperText={
+            user
+              ? 'Laisser vide pour ne pas changer. 8 caractères minimum si renseigné.'
+              : '8 caractères minimum'
+          }
+          fullWidth
+        />
         <FormGroup>
           {roles.map((r) => (
             <FormControlLabel
@@ -244,7 +286,7 @@ function UserDialog({
                 <Checkbox
                   checked={selected.includes(r.code)}
                   onChange={(e) =>
-                    setSelected(e.target.checked ? [...selected, r.code] : selected.filter((c) => c !== r.code))
+                    setSelected(e.target.checked ? [...selected, r.code] : selected.filter((code) => code !== r.code))
                   }
                 />
               }
@@ -417,7 +459,7 @@ function CorpusTab({ focus }: { focus: 'docs' | 'eval' }) {
                         });
                     }}
                   >
-                    <DeleteOutlineIcon fontSize="small" />
+                    <Trash2 size={16} strokeWidth={1.75} />
                   </IconButton>
                 </TableCell>
               </TableRow>
@@ -514,7 +556,7 @@ function Metric({ label, value, sub }: { label: string; value: string; sub: stri
       <Typography variant="caption" color="text.secondary">
         {label}
       </Typography>
-      <Typography className="mono" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+      <Typography sx={{ fontSize: '1.5rem', fontWeight: 600, fontStretch: '88%' }}>
         {value}
       </Typography>
       <Typography variant="caption" color="text.secondary">

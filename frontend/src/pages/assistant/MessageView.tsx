@@ -1,19 +1,18 @@
-import BoltIcon from '@mui/icons-material/Bolt';
-import ReplayIcon from '@mui/icons-material/Replay';
-import ThumbDownOutlinedIcon from '@mui/icons-material/ThumbDownOutlined';
-import ThumbUpOutlinedIcon from '@mui/icons-material/ThumbUpOutlined';
+import { RotateCcw, ThumbsDown, ThumbsUp, Zap } from 'lucide-react';
 import { Box, Button, Chip, CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
 import { Fragment, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { AssistSource, ChatMessage } from '../../api/types';
 import { Mono } from '../../components/ui';
+import { Mark } from '../../layout/AppShell';
+import { getColorMode, c } from '../../tokens';
 import { inFlight } from './messages';
 
 const STAGE_LABELS: Record<string, string> = {
   PENDING: 'Question reçue…',
   RETRIEVING: 'Recherche dans la documentation…',
-  QUEUED: 'En attente du modèle (une autre réponse est en cours de rédaction)…',
+  QUEUED: 'En attente du modèle (une autre réponse est en cours)…',
   GENERATING: 'Rédaction de la réponse…',
 };
 
@@ -28,18 +27,35 @@ type Props = {
 
 export function MessageView({ message, onRetry, onFeedback, retryDisabled }: Props) {
   return (
-    <>
-      <Bubble tone="user" label="Vous">
-        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-          {message.question}
-        </Typography>
-      </Bubble>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      <UserTurn text={message.question} />
       {inFlight(message) ? (
         <Streaming message={message} />
       ) : (
         <Answer message={message} onRetry={onRetry} onFeedback={onFeedback} retryDisabled={retryDisabled} />
       )}
-    </>
+    </Box>
+  );
+}
+
+function UserTurn({ text }: { text: string }) {
+  return (
+    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <Box
+        sx={{
+          maxWidth: 'min(720px, 88%)',
+          px: 2,
+          py: 1.35,
+          bgcolor: c.petrolTint,
+          border: `1px solid ${getColorMode() === 'dark' ? c.petrolDeep : '#C9DCDA'}`,
+          borderRadius: '16px 16px 4px 16px',
+        }}
+      >
+        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', color: c.ink, lineHeight: 1.55 }}>
+          {text}
+        </Typography>
+      </Box>
+    </Box>
   );
 }
 
@@ -47,31 +63,31 @@ function Streaming({ message }: { message: ChatMessage }) {
   const text = message.partial ?? '';
   const stage = message.status === 'PENDING' ? 'PENDING' : (message.stage ?? 'RETRIEVING');
   return (
-    <Bubble tone="ok" label="Assistant" aria-live="polite">
+    <AssistantFrame ariaLive="polite">
       {text ? (
-        <Typography variant="body2" component="div" sx={{ whiteSpace: 'pre-wrap' }}>
+        <Typography variant="body2" component="div" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>
           {withCitations(text, [])}
           <Box
             component="span"
             sx={{
               display: 'inline-block',
-              width: '0.5em',
-              height: '1em',
+              width: '0.45em',
+              height: '1.05em',
               ml: 0.25,
               verticalAlign: 'text-bottom',
-              bgcolor: '#1E8E5A',
+              bgcolor: c.petrol,
               animation: 'atlas-blink 1s steps(2) infinite',
               '@keyframes atlas-blink': { to: { visibility: 'hidden' } },
             }}
           />
         </Typography>
       ) : (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, color: 'text.secondary' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, color: 'text.secondary', py: 0.5 }}>
           <CircularProgress size={14} />
           <Typography variant="body2">{STAGE_LABELS[stage]}</Typography>
         </Box>
       )}
-    </Bubble>
+    </AssistantFrame>
   );
 }
 
@@ -80,76 +96,90 @@ function Answer({ message, onRetry, onFeedback, retryDisabled }: Props) {
   const failed = message.status === 'FAILED' || !a || a.unavailable;
   if (failed) {
     return (
-      <Bubble tone="refused" label="Assistant">
+      <AssistantFrame>
         <Typography variant="body2">
           {a?.refusalReason ?? "La réponse n'a pas pu être produite."}
         </Typography>
         <Button
           size="small"
-          startIcon={<ReplayIcon />}
-          sx={{ mt: 1 }}
+          startIcon={<RotateCcw size={15} strokeWidth={1.75} />}
+          sx={{ mt: 1.25 }}
           onClick={() => onRetry(message.question)}
           disabled={retryDisabled}
         >
           Réessayer
         </Button>
-      </Bubble>
+      </AssistantFrame>
     );
   }
 
   const refused = a.refused;
   const level = LEVELS[a.confidenceLevel] ?? a.confidenceLevel;
-  const mode = a.mode ?? (a.fromCache ? 'GROUNDED' : 'GROUNDED');
-  const modeChip =
-    mode === 'GENERAL' ? (
-      <Chip size="small" label="Réponse générale, non sourcée" color="warning" variant="outlined" sx={{ height: 22 }} />
-    ) : mode === 'LIVE_DATA' ? (
-      <Chip size="small" label="Données du moment" color="info" variant="outlined" sx={{ height: 22 }} />
-    ) : null;
+  const mode = a.mode ?? 'GROUNDED';
   const similarQuestion =
-    a.fromCache && a.cachedQuestion && a.cachedQuestion.trim() !== message.question.trim() ? a.cachedQuestion : null;
+    a.fromCache && a.cachedQuestion && a.cachedQuestion.trim() !== message.question.trim()
+      ? a.cachedQuestion
+      : null;
 
   return (
-    <Bubble
-      tone={refused ? 'refused' : 'ok'}
-      label={refused ? 'Assistant · information absente du corpus' : `Assistant · confiance ${level} (${Math.round(a.confidence)} %)`}
-      extra={
-        <>
-          {modeChip}
-          {a.fromCache && (
-            <Tooltip title={similarQuestion ? `Réponse reprise d'une question équivalente : « ${similarQuestion} »` : 'Réponse déjà connue, servie instantanément'}>
-              <Chip size="small" icon={<BoltIcon />} label="Réponse connue" variant="outlined" color="success" sx={{ height: 22 }} />
-            </Tooltip>
-          )}
-          <Typography variant="caption" className="mono" color="text.secondary">
-            {a.latencyMs < 1000 ? `${a.latencyMs} ms` : `${(a.latencyMs / 1000).toFixed(1)} s`}
-          </Typography>
-          <Tooltip title="Réponse utile">
-            <IconButton
+    <AssistantFrame tone={refused ? 'warn' : 'ok'}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', mb: 1 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+          {refused ? 'Information absente du corpus' : `Confiance ${level} · ${Math.round(a.confidence)} %`}
+        </Typography>
+        {mode === 'GENERAL' && (
+          <Chip size="small" label="Réponse générale" color="warning" variant="outlined" sx={{ height: 22 }} />
+        )}
+        {mode === 'LIVE_DATA' && (
+          <Chip size="small" label="Données du moment" color="info" variant="outlined" sx={{ height: 22 }} />
+        )}
+        {a.fromCache && (
+          <Tooltip
+            title={
+              similarQuestion
+                ? `Réponse reprise d'une question équivalente : « ${similarQuestion} »`
+                : 'Réponse déjà connue, servie instantanément'
+            }
+          >
+            <Chip
               size="small"
-              aria-label="Réponse utile"
-              aria-pressed={message.feedback === 'UP'}
-              color={message.feedback === 'UP' ? 'success' : 'default'}
-              onClick={() => onFeedback('UP')}
-            >
-              <ThumbUpOutlinedIcon sx={{ fontSize: 16 }} />
-            </IconButton>
+              icon={<Zap size={13} strokeWidth={2} />}
+              label="Réponse connue"
+              variant="outlined"
+              color="success"
+              sx={{ height: 22 }}
+            />
           </Tooltip>
-          <Tooltip title="Réponse incorrecte">
-            <IconButton
-              size="small"
-              aria-label="Réponse incorrecte"
-              aria-pressed={message.feedback === 'DOWN'}
-              color={message.feedback === 'DOWN' ? 'error' : 'default'}
-              onClick={() => onFeedback('DOWN')}
-            >
-              <ThumbDownOutlinedIcon sx={{ fontSize: 16 }} />
-            </IconButton>
-          </Tooltip>
-        </>
-      }
-    >
-      <Box className="markdown">
+        )}
+        <Box sx={{ flex: 1 }} />
+        <Typography variant="caption" color="text.secondary">
+          {a.latencyMs < 1000 ? `${a.latencyMs} ms` : `${(a.latencyMs / 1000).toFixed(1)} s`}
+        </Typography>
+        <Tooltip title="Réponse utile">
+          <IconButton
+            size="small"
+            aria-label="Réponse utile"
+            aria-pressed={message.feedback === 'UP'}
+            color={message.feedback === 'UP' ? 'success' : 'default'}
+            onClick={() => onFeedback('UP')}
+          >
+            <ThumbsUp size={15} strokeWidth={1.75} />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Réponse incorrecte">
+          <IconButton
+            size="small"
+            aria-label="Réponse incorrecte"
+            aria-pressed={message.feedback === 'DOWN'}
+            color={message.feedback === 'DOWN' ? 'error' : 'default'}
+            onClick={() => onFeedback('DOWN')}
+          >
+            <ThumbsDown size={15} strokeWidth={1.75} />
+          </IconButton>
+        </Tooltip>
+      </Box>
+
+      <Box className="markdown" sx={{ '& p': { my: 0.6 }, '& li': { my: 0.25 } }}>
         {refused ? (
           <Typography variant="body2">{a.refusalReason}</Typography>
         ) : (
@@ -157,18 +187,65 @@ function Answer({ message, onRetry, onFeedback, retryDisabled }: Props) {
         )}
       </Box>
       {a.sources.length > 0 && <Sources sources={a.sources} dimmed={refused} />}
-    </Bubble>
+    </AssistantFrame>
+  );
+}
+
+function AssistantFrame({
+  children,
+  tone = 'ok',
+  ariaLive,
+}: {
+  children: ReactNode;
+  tone?: 'ok' | 'warn';
+  ariaLive?: 'polite';
+}) {
+  const dark = getColorMode() === 'dark';
+  const warnBg = dark ? '#2E2416' : '#F8F1E6';
+  const warnBorder = dark ? '#6B4E1E' : '#E8D4B3';
+  return (
+    <Box
+      aria-live={ariaLive}
+      sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', maxWidth: 860 }}
+    >
+      <Box
+        aria-hidden
+        sx={{
+          width: 32,
+          height: 32,
+          borderRadius: '50%',
+          bgcolor: c.graphite,
+          display: 'grid',
+          placeItems: 'center',
+          flexShrink: 0,
+          mt: 0.25,
+        }}
+      >
+        <Mark size={16} />
+      </Box>
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          px: 2,
+          py: 1.5,
+          bgcolor: tone === 'warn' ? warnBg : c.surface,
+          border: `1px solid ${tone === 'warn' ? warnBorder : c.line}`,
+          borderRadius: '4px 16px 16px 16px',
+        }}
+      >
+        {children}
+      </Box>
+    </Box>
   );
 }
 
 function Sources({ sources, dimmed }: { sources: AssistSource[]; dimmed: boolean }) {
   return (
-    <Box sx={{ mt: 1.25, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-      {dimmed && (
-        <Typography variant="caption" color="text.secondary">
-          Passages les plus proches trouvés (insuffisants pour répondre) :
-        </Typography>
-      )}
+    <Box sx={{ mt: 1.5, display: 'flex', flexDirection: 'column', gap: 0.6 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+        {dimmed ? 'Passages les plus proches (insuffisants pour répondre)' : 'Sources'}
+      </Typography>
       {sources.map((src) => (
         <Tooltip key={src.index} title={src.excerpt} placement="left">
           <Box
@@ -176,11 +253,11 @@ function Sources({ sources, dimmed }: { sources: AssistSource[]; dimmed: boolean
               display: 'flex',
               gap: 1,
               alignItems: 'baseline',
-              px: 1,
-              py: 0.5,
-              bgcolor: '#fff',
-              border: '1px solid #D7E0EA',
-              borderRadius: 1,
+              px: 1.25,
+              py: 0.7,
+              bgcolor: c.subtle,
+              border: `1px solid ${c.line}`,
+              borderRadius: 1.25,
               opacity: dimmed ? 0.7 : 1,
             }}
           >
@@ -188,56 +265,15 @@ function Sources({ sources, dimmed }: { sources: AssistSource[]; dimmed: boolean
             <Typography variant="caption" sx={{ flex: 1 }}>
               {src.title}
               <Typography component="span" variant="caption" color="text.secondary">
-                {' · '}
+                {', '}
                 {src.fileName}
-                {src.page ? ` · p. ${src.page}` : ''}
+                {src.page ? `, p. ${src.page}` : ''}
               </Typography>
             </Typography>
             <Mono>{Math.round(src.similarity * 100)} %</Mono>
           </Box>
         </Tooltip>
       ))}
-    </Box>
-  );
-}
-
-function Bubble({
-  tone,
-  label,
-  children,
-  extra,
-  ...aria
-}: {
-  tone: 'user' | 'ok' | 'refused';
-  label: string;
-  children: ReactNode;
-  extra?: ReactNode;
-  'aria-live'?: 'polite';
-}) {
-  const style = {
-    user: { bg: '#EAF2F9', border: '#27348B' },
-    ok: { bg: '#F4FBF7', border: '#1E8E5A' },
-    refused: { bg: '#FFF7EB', border: '#C77700' },
-  }[tone];
-  return (
-    <Box
-      {...aria}
-      sx={{
-        ml: tone === 'user' ? '14%' : 0,
-        mr: tone === 'user' ? 0 : '6%',
-        p: 1.5,
-        bgcolor: style.bg,
-        borderLeft: `3px solid ${style.border}`,
-        borderRadius: 1,
-      }}
-    >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5, minHeight: 24 }}>
-        <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
-          {label}
-        </Typography>
-        {extra}
-      </Box>
-      {children}
     </Box>
   );
 }
@@ -256,7 +292,7 @@ function AnswerMarkdown({ text, sources }: { text: string; sources: AssistSource
           const src = sources.find((s) => s.index === index && s.fileName.startsWith('live:') === live);
           return (
             <Tooltip title={src ? `${src.title} — ${src.excerpt}` : 'Source'}>
-              <Box component="span" className="mono" sx={{ color: '#27348B', fontWeight: 600, fontSize: '0.8em', cursor: 'help' }}>
+              <Box component="span" sx={{ color: c.petrol, fontWeight: 600, fontSize: '0.8em', cursor: 'help' }}>
                 {children}
               </Box>
             </Tooltip>
@@ -269,7 +305,6 @@ function AnswerMarkdown({ text, sources }: { text: string; sources: AssistSource
   );
 }
 
-/** Met en évidence les marqueurs [n] et les relie à la source citée. */
 function withCitations(text: string, sources: AssistSource[]) {
   return text.split(/(\[\d+\])/g).map((part, i) => {
     const m = /^\[(\d+)\]$/.exec(part);
@@ -277,7 +312,7 @@ function withCitations(text: string, sources: AssistSource[]) {
     const src = sources.find((s) => s.index === Number(m[1]));
     return (
       <Tooltip key={i} title={src ? `${src.fileName}${src.page ? ` p. ${src.page}` : ''}` : 'Source'}>
-        <Box component="span" className="mono" sx={{ color: '#27348B', fontWeight: 600, fontSize: '0.8em', cursor: 'help' }}>
+        <Box component="span" sx={{ color: c.petrol, fontWeight: 600, fontSize: '0.8em', cursor: 'help' }}>
           {part}
         </Box>
       </Tooltip>

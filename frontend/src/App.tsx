@@ -1,4 +1,3 @@
-import { CssBaseline, ThemeProvider } from '@mui/material';
 import { lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
@@ -6,7 +5,7 @@ import { DASHBOARD_ROLES, FIELD_ROLES, MANAGE_ROLES, ProtectedRoute, RequireRole
 import { AppShell } from './layout/AppShell';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
-import { theme } from './theme';
+import { ThemeModeProvider } from './theme/ThemeModeContext';
 
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const AssistantPage = lazy(() => import('./pages/AssistantPage').then((m) => ({ default: m.AssistantPage })));
@@ -14,20 +13,21 @@ const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default:
 const DashboardsPage = lazy(() => import('./pages/DashboardsPage').then((m) => ({ default: m.DashboardsPage })));
 const PatrimoinePage = lazy(() => import('./pages/PatrimoinePage').then((m) => ({ default: m.PatrimoinePage })));
 const PreventivePage = lazy(() => import('./pages/PreventivePage').then((m) => ({ default: m.PreventivePage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const StockPage = lazy(() => import('./pages/StockPage').then((m) => ({ default: m.StockPage })));
 const WorkOrdersPage = lazy(() => import('./pages/WorkOrdersPage').then((m) => ({ default: m.WorkOrdersPage })));
 
 export default function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <AuthProvider>
+    <AuthProvider>
+      <ThemeModeProvider>
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<AppShell />}>
                 <Route index element={<HomePage />} />
+                <Route path="profil" element={<ProfilePage />} />
                 <Route element={<RequireRole roles={FIELD_ROLES} />}>
                   <Route path="patrimoine" element={<PatrimoinePage />} />
                   <Route path="ordres" element={<WorkOrdersPage />} />
@@ -49,7 +49,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
-      </AuthProvider>
-    </ThemeProvider>
+      </ThemeModeProvider>
+    </AuthProvider>
   );
 }

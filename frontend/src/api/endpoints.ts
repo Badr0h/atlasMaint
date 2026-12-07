@@ -145,6 +145,8 @@ export function createApi(token: string | null) {
       roles: () => get<RoleOption[]>('/api/admin/users/roles'),
       createUser: (req: { email: string; fullName: string; password: string; roles: string[] }) =>
         send<AdminUser>('POST', '/api/admin/users', req),
+      updateUser: (id: number, req: { fullName?: string; password?: string }) =>
+        send<AdminUser>('PUT', `/api/admin/users/${id}`, req),
       setRoles: (id: number, roles: string[]) => send<AdminUser>('PUT', `/api/admin/users/${id}/roles`, { roles }),
       setActive: (id: number, active: boolean) =>
         send<AdminUser>('PATCH', `/api/admin/users/${id}?active=${active}`),

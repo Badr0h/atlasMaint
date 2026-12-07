@@ -14,8 +14,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import { Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useApi, useLoad } from '../api/hooks';
@@ -31,6 +30,7 @@ import {
   WorkOrderStatusTag,
 } from './ui';
 import { VerdictChip } from './VerdictChip';
+import { c } from '../tokens';
 
 function useSubmit() {
   const [submitting, setSubmitting] = useState(false);
@@ -92,7 +92,7 @@ export function CreateWorkOrderDialog({
         >
           {(equipments.data ?? []).map((e) => (
             <MenuItem key={e.id} value={e.id}>
-              {e.code} · {e.name}
+              {e.code}, {e.name}
             </MenuItem>
           ))}
         </TextField>
@@ -276,7 +276,7 @@ export function CloseWorkOrderDialog({
           {!corrective && <MenuItem value="">Aucun</MenuItem>}
           {(codes.data ?? []).map((c) => (
             <MenuItem key={c.id} value={c.id}>
-              {c.code} · {c.label}
+              {c.code}, {c.label}
             </MenuItem>
           ))}
         </TextField>
@@ -306,7 +306,7 @@ export function CloseWorkOrderDialog({
               >
                 {(parts.data ?? []).map((p) => (
                   <MenuItem key={p.id} value={p.id} disabled={p.quantityOnHand === 0}>
-                    {p.reference} · {p.name} (stock {p.quantityOnHand})
+                    {p.reference}, {p.name} (stock {p.quantityOnHand})
                   </MenuItem>
                 ))}
               </TextField>
@@ -321,7 +321,7 @@ export function CloseWorkOrderDialog({
                 }
               />
               <IconButton aria-label="Retirer" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
-                <DeleteOutlineIcon fontSize="small" />
+                <Trash2 size={16} strokeWidth={1.75} />
               </IconButton>
             </Box>
           ))}
@@ -368,11 +368,11 @@ export function WorkOrderDrawer({ workOrderId, onClose }: { workOrderId: number 
     <Drawer anchor="right" open={workOrderId !== null} onClose={onClose}>
       <Box sx={{ width: { xs: '100vw', sm: 460 }, p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Typography variant="h6" sx={{ flex: 1 }} className="mono">
+          <Typography variant="h6" sx={{ flex: 1 }}>
             {wo?.reference ?? 'Ordre de travail'}
           </Typography>
           <IconButton onClick={onClose} aria-label="Fermer">
-            <CloseIcon />
+            <X size={18} strokeWidth={1.75} />
           </IconButton>
         </Box>
         <LoadState loading={detail.loading} error={detail.error} />
@@ -381,8 +381,8 @@ export function WorkOrderDrawer({ workOrderId, onClose }: { workOrderId: number 
             <Box>
               <Typography sx={{ fontWeight: 600 }}>{wo.title}</Typography>
               <Typography variant="body2" color="text.secondary">
-                {wo.equipmentCode} · {wo.equipmentName}
-                {wo.groupCode ? ` · groupe ${wo.groupCode}` : ''}
+                {wo.equipmentCode}, {wo.equipmentName}
+                {wo.groupCode ? `, groupe ${wo.groupCode}` : ''}
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -405,15 +405,15 @@ export function WorkOrderDrawer({ workOrderId, onClose }: { workOrderId: number 
               </Alert>
             )}
             {d.intervention && (
-              <Box sx={{ p: 2, bgcolor: '#F8FAFC', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+              <Box sx={{ p: 2, bgcolor: c.subtle, border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
                 <Typography sx={{ fontWeight: 600, mb: 1 }}>Intervention</Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 2, rowGap: 0.5, mb: 1 }}>
                   <Info label="Code panne" value={d.intervention.failureCode ?? '—'} />
-                  <Info label="Main d'œuvre" value={`${fmt.num(d.intervention.laborHours, ' h')} · ${fmt.mad(d.intervention.laborCost)}`} />
+                  <Info label="Main d'œuvre" value={`${fmt.num(d.intervention.laborHours, ' h')}, ${fmt.mad(d.intervention.laborCost)}`} />
                   <Info label="Pièces" value={fmt.mad(d.intervention.partsCost)} />
                 </Box>
                 {d.intervention.parts.map((p) => (
-                  <Typography key={p.reference} variant="body2" className="mono">
+                  <Typography key={p.reference} variant="body2">
                     {p.quantity} × {p.reference} ({fmt.mad(p.unitCost)})
                   </Typography>
                 ))}
@@ -435,6 +435,75 @@ export function WorkOrderDrawer({ workOrderId, onClose }: { workOrderId: number 
         )}
       </Box>
     </Drawer>
+  );
+}
+
+const MIN_CANCEL_REASON = 15;
+
+export function CancelWorkOrderDialog({
+  workOrder,
+  onClose,
+  onDone,
+}: {
+  workOrder: WorkOrder | null;
+  onClose: () => void;
+  onDone: (wo: WorkOrder) => void;
+}) {
+  const api = useApi();
+  const { submitting, error, run } = useSubmit();
+  const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    setReason('');
+  }, [workOrder]);
+
+  const longEnough = reason.trim().length >= MIN_CANCEL_REASON;
+  const stopped = workOrder?.status === 'IN_PROGRESS' && workOrder.requiresOutage;
+
+  return (
+    <Dialog open={workOrder !== null} onClose={submitting ? undefined : onClose} fullWidth maxWidth="sm">
+      <DialogTitle>Annuler {workOrder?.reference}</DialogTitle>
+      <DialogContent>
+        {workOrder && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 0.5 }}>
+            <Typography variant="body2" color="text.secondary">
+              {workOrder.equipmentCode} · {workOrder.title}. Le motif est conservé dans le journal d'audit.
+              {stopped ? " L'équipement redevient opérationnel." : ''}
+            </Typography>
+            <TextField
+              autoFocus
+              label="Motif"
+              multiline
+              minRows={3}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Essai reporté : un autre équipement du même groupe est déjà arrêté, la marge de redondance ne le permet plus."
+              helperText={`${reason.trim().length} / ${MIN_CANCEL_REASON} caractères minimum`}
+              error={reason.length > 0 && !longEnough}
+            />
+            {error && <Alert severity="error">{error}</Alert>}
+          </Box>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={submitting}>
+          Revenir
+        </Button>
+        <Button
+          variant="contained"
+          color="error"
+          disabled={!longEnough || submitting || !workOrder}
+          onClick={() =>
+            run(async () => {
+              if (!workOrder) return;
+              onDone(await api.workOrders.cancel(workOrder.id, reason.trim()));
+            })
+          }
+        >
+          Confirmer l'annulation
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }
 

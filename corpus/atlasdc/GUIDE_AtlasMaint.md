@@ -15,7 +15,7 @@ L'écran Patrimoine montre les groupes de redondance puis la liste des équipeme
 
 4. Les ordres de travail
 
-Un ordre de travail (OT) décrit une intervention sur un équipement. On le crée avec un type (préventif ou correctif), une priorité, un titre, et l'indication qu'il demande ou non une coupure. Le cycle est : créé, affecté à un technicien, en cours, clôturé. L'annulation est possible tant qu'il n'est pas clôturé. Démarrer un OT qui demande une coupure interroge la garde de redondance. Clôturer demande un code panne (pour un correctif), un rapport et les pièces consommées : le stock est décrémenté à ce moment-là, et le rapport rejoint la base de connaissance.
+Un ordre de travail (OT) décrit une intervention sur un équipement. On le crée avec un type (préventif ou correctif), une priorité, un titre, et l'indication qu'il demande ou non une coupure. Le cycle est : créé, affecté à un technicien, en cours, clôturé. L'annulation est possible tant qu'il n'est pas clôturé : le responsable ou l'administrateur ouvre une fenêtre de l'application, écrit le motif (15 caractères au minimum) et confirme. Le motif est versé au journal d'audit. Si l'OT était déjà en cours avec coupure, l'équipement redevient opérationnel. Démarrer un OT qui demande une coupure interroge la garde de redondance. Clôturer demande un code panne (pour un correctif), un rapport et les pièces consommées : le stock est décrémenté à ce moment-là, et le rapport rejoint la base de connaissance. L'écran propose deux présentations, Liste et Par statut.
 
 5. Le préventif
 
@@ -27,11 +27,13 @@ Chaque référence a un prix, un stock et un seuil minimal. Passer sous le seuil
 
 7. L'assistant
 
-L'assistant répond à partir de la documentation AtlasDC, des données de l'application et, à défaut, de connaissances générales clairement signalées. Chaque réponse de la documentation cite ses sources. Une question déjà traitée revient tout de suite. La réponse continue même si l'on change de page : une pastille « réponse en cours » puis un message « réponse prête » permettent d'y revenir. L'historique des conversations est personnel.
+L'écran Assistant occupe toute la zone de travail, en trois colonnes. À gauche, l'historique personnel des conversations, regroupé par date (aujourd'hui, hier, sept derniers jours, plus ancien), avec création et suppression. Au centre, la conversation : questions à droite, réponses à gauche avec le marquage AtlasMaint, sources citées, confiance et avis utile / incorrect. En bas, le champ de question. À droite, le panneau de contexte : choix d'équipement (pour orienter la recherche vers sa documentation), causes fréquentes du modèle, et état du moteur (LLM, embeddings, taille du corpus).
+
+L'assistant répond à partir de la documentation AtlasDC, des données de l'application et, à défaut, de connaissances générales clairement signalées. Chaque réponse de la documentation cite ses sources en [n]. Les faits lus dans la base au moment de la question sont cités en [Dn]. Une question déjà traitée revient tout de suite. La réponse continue même si l'on change de page : une pastille « réponse en cours » puis un message « réponse prête » permettent d'y revenir.
 
 8. Les tableaux de bord
 
-Réservés au responsable, à la direction et à l'administrateur. Quatre lectures : le parc est-il disponible, qu'est-ce qui tombe en panne, la continuité est-elle assurée, combien ça coûte. La période se choisit en mois civils. Chaque indicateur se compare à la période précédente de même durée. Les définitions exactes sont dans le document des indicateurs.
+Réservés au responsable, à la direction et à l'administrateur. Quatre pages : vue d'ensemble, fiabilité, continuité de service, coûts. La période se choisit parmi le mois en cours, 3 mois, 6 mois ou 12 mois. Chaque indicateur se compare à la période précédente de même durée. Les définitions exactes sont dans le document des indicateurs. Les chiffres sont les mêmes que ceux du rapport Power BI.
 
 9. L'audit et l'administration
 

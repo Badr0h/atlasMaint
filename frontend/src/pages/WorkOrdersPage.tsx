@@ -19,7 +19,7 @@ import {
 } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useApi, useLoad } from '../api/hooks';
+import { useLoad } from '../api/hooks';
 import type { WorkOrder, WorkOrderStatus } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { GuardDialog } from '../components/GuardDialog';
@@ -34,20 +34,21 @@ import {
   WO_STATUS_LABELS,
   WorkOrderStatusTag,
 } from '../components/ui';
-import { VerdictChip, VerdictStripe } from '../components/VerdictChip';
+import { VerdictChip } from '../components/VerdictChip';
 import {
   AssignDialog,
+  CancelWorkOrderDialog,
   CloseWorkOrderDialog,
   CreateWorkOrderDialog,
   WorkOrderDrawer,
 } from '../components/WorkOrderDialogs';
+import { c } from '../tokens';
 
 type Flash = { text: string; severity: 'success' | 'warning' | 'error' | 'info' };
 
 const OPEN: WorkOrderStatus[] = ['CREATED', 'ASSIGNED', 'IN_PROGRESS'];
 
 export function WorkOrdersPage() {
-  const api = useApi();
   const { hasAnyRole } = useAuth();
   const isTechnician = hasAnyRole('TECHNICIAN') && !hasAnyRole('MAINTENANCE_MANAGER', 'ADMIN');
   const canManage = hasAnyRole('MAINTENANCE_MANAGER', 'ADMIN');
@@ -61,6 +62,7 @@ export function WorkOrdersPage() {
   const [starting, setStarting] = useState<WorkOrder | null>(null);
   const [assigning, setAssigning] = useState<WorkOrder | null>(null);
   const [closing, setClosing] = useState<WorkOrder | null>(null);
+  const [cancelling, setCancelling] = useState<WorkOrder | null>(null);
   const [params, setParams] = useSearchParams();
   const wo = params.get('wo');
   const detailId = wo && /^\d+$/.test(wo) ? Number(wo) : null;
@@ -94,22 +96,11 @@ export function WorkOrdersPage() {
     orders.reload();
   }
 
-  async function cancel(wo: WorkOrder) {
-    const reason = window.prompt(`Motif d'annulation de ${wo.reference} ?`);
-    if (reason === null) return;
-    try {
-      await api.workOrders.cancel(wo.id, reason);
-      done(`${wo.reference} annulé.`, 'info');
-    } catch (e) {
-      setFlash({ text: (e as Error).message, severity: 'error' });
-    }
-  }
-
   return (
     <Stack spacing={2.5}>
       <PageHeader
         title="Ordres de travail"
-        subtitle="Avant chaque démarrage avec mise à l'arrêt, le garde-fou évalue le groupe de redondance : VERT, ORANGE (confirmation) ou ROUGE (dérogation du responsable)."
+        subtitle="Avant chaque démarrage avec mise à l'arrêt, le garde-fou évalue le groupe de redondance : vert, orange (confirmation demandée) ou rouge (dérogation du responsable)."
         actions={
           <Button variant="contained" onClick={() => setCreating(true)}>
             Nouvel OT
@@ -170,13 +161,12 @@ export function WorkOrdersPage() {
             onAssign={setAssigning}
             onStart={setStarting}
             onClose={setClosing}
-            onCancel={cancel}
+            onCancel={setCancelling}
           />
         ) : (
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell width={12} />
               <TableCell>Référence</TableCell>
               <TableCell>Équipement</TableCell>
               <TableCell>Intitulé</TableCell>
@@ -184,20 +174,13 @@ export function WorkOrdersPage() {
               <TableCell>Priorité</TableCell>
               <TableCell>Statut</TableCell>
               <TableCell>Technicien</TableCell>
-              <TableCell>Verdict</TableCell>
+              <TableCell>Garde</TableCell>
               <TableCell align="right">Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.map((wo) => (
               <TableRow key={wo.id} hover sx={{ cursor: 'pointer' }} onClick={() => setDetailId(wo.id)}>
-                <TableCell sx={{ p: 0, width: 8 }}>
-                  {wo.guardVerdict && (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
-                      <VerdictStripe verdict={wo.guardVerdict} />
-                    </Box>
-                  )}
-                </TableCell>
                 <TableCell>
                   <Mono strong>{wo.reference}</Mono>
                 </TableCell>
@@ -209,7 +192,7 @@ export function WorkOrdersPage() {
                     {wo.title}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {wo.requiresOutage ? 'Arrêt requis · ' : ''}
+                    {wo.requiresOutage ? 'Arrêt requis, ' : ''}
                     {fmt.day(wo.plannedStart ?? wo.createdAt)}
                   </Typography>
                 </TableCell>
@@ -239,7 +222,7 @@ export function WorkOrdersPage() {
                     </Button>
                   )}
                   {canManage && OPEN.includes(wo.status) && (
-                    <Button size="small" color="inherit" onClick={() => cancel(wo)} sx={{ ml: 0.5 }}>
+                    <Button size="small" color="inherit" onClick={() => setCancelling(wo)} sx={{ ml: 0.5 }}>
                       Annuler
                     </Button>
                   )}
@@ -248,7 +231,7 @@ export function WorkOrdersPage() {
             ))}
             {!orders.loading && rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={10}>
+                <TableCell colSpan={9}>
                   <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
                     Aucun ordre de travail pour ce filtre.
                   </Typography>
@@ -290,10 +273,18 @@ export function WorkOrdersPage() {
         onDone={(d) => {
           setClosing(null);
           done(
-            `${d.workOrder.reference} clôturé · coût ${fmt.mad(
+            `${d.workOrder.reference} clôturé, coût ${fmt.mad(
               (d.intervention?.laborCost ?? 0) + (d.intervention?.partsCost ?? 0),
-            )} · rapport réinjecté dans la base documentaire.`,
+            )}, rapport réinjecté dans la base documentaire.`,
           );
+        }}
+      />
+      <CancelWorkOrderDialog
+        workOrder={cancelling}
+        onClose={() => setCancelling(null)}
+        onDone={(wo) => {
+          setCancelling(null);
+          done(`${wo.reference} annulé.`, 'info');
         }}
       />
       <WorkOrderDrawer workOrderId={detailId} onClose={() => setDetailId(null)} />
@@ -321,7 +312,7 @@ function StatusBoard({
   onCancel: (wo: WorkOrder) => void;
 }) {
   return (
-    <Box sx={{ display: 'grid', gap: 1.5, p: 1.5, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' }, alignItems: 'start' }}>
+    <Box sx={{ display: 'grid', gap: 2, p: 2, bgcolor: c.subtle, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' }, alignItems: 'start' }}>
       {BOARD.map((status) => {
         const items = rows.filter((wo) => wo.status === status);
         return (
@@ -344,7 +335,7 @@ function StatusBoard({
                   component="button"
                   type="button"
                   onClick={() => onOpen(wo.id)}
-                  sx={{ p: 1.25, textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer', borderLeft: '3px solid #27348B' }}
+                  sx={{ p: 1.5, textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer', '&:hover': { borderColor: c.muted } }}
                 >
                   <Mono strong>{wo.reference}</Mono>
                   <Typography variant="body2" sx={{ mt: 0.25 }}>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AssistantEvent } from '../api/types';
 import { useRealtimeEvent } from '../realtime/realtime';
+import { c } from '../tokens';
 
 /**
  * Suit les réponses de l'assistant hors de sa page : indicateur « en cours »
@@ -46,7 +47,7 @@ export function AssistantActivity() {
           label={pending.size > 1 ? `Assistant : ${pending.size} réponses en cours` : 'Assistant : réponse en cours'}
           variant="outlined"
           onClick={() => open(first.value)}
-          sx={{ bgcolor: '#fff' }}
+          sx={{ bgcolor: c.surface, borderColor: c.line, flexShrink: 0 }}
         />
       )}
       <Snackbar

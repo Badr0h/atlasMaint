@@ -42,11 +42,11 @@ MTTR (h) = DIVIDE ( [Temps d'arrêt (h)], [Nb pannes] )
 
 MTBF (h) = DIVIDE ( [Heures calendaires] - [Temps d'arrêt (h)], [Nb pannes] )
 
-Disponibilité % = 1 - DIVIDE ( [Temps d'arrêt (h)], [Heures calendaires] )
+Disponibilité % = 100 * ( 1 - DIVIDE ( [Temps d'arrêt (h)], [Heures calendaires] ) )
 
 Nb préventif = CALCULATE ( COUNTROWS ( v_fact_interventions ), v_fact_interventions[type] = "PREVENTIVE" )
 Nb correctif = CALCULATE ( COUNTROWS ( v_fact_interventions ), v_fact_interventions[type] = "CORRECTIVE" )
-Ratio préventif % = DIVIDE ( [Nb préventif], [Nb préventif] + [Nb correctif] )
+Ratio préventif % = 100 * DIVIDE ( [Nb préventif], [Nb préventif] + [Nb correctif] )
 
 Coût total (MAD) = SUM ( v_fact_interventions[total_cost] )
 Coût pièces (MAD) = SUM ( v_fact_parts_consumption[amount] )
@@ -68,3 +68,5 @@ Nb dérogations = COUNTROWS ( v_fact_overrides )
 ## Données
 
 L'historique de mai à novembre 2026 est généré par `V5__seed_history.sql` avec une graine fixe (`setseed(0.42)`) : une base recréée avec `docker compose down -v` produit exactement les mêmes chiffres.
+
+`Disponibilité %` et `Ratio préventif %` sont sur 100, comme `KpiMath` et l'écran Tableaux de bord. Le fichier `.pbix` n'est pas dans le dépôt : il se construit dans Power BI Desktop à partir de ce modèle.

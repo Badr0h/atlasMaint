@@ -1,17 +1,22 @@
-:root {
-  --ink: #1a2238;
-  --ink-muted: #4e5872;
-  --paper: #f4f6fa;
-  --steel: #d5dcea;
+:root,
+html[data-theme='light'] {
+  --ink: #1e2628;
+  --muted: #5b6669;
+  --canvas: #eef0ef;
   --surface: #ffffff;
-  --brand: #27348b;
-  --brand-deep: #1b245f;
-  --accent: #169bc4;
-  --live: #1e8e5a;
-  --caution: #c77700;
-  --stop: #c62e2e;
-  --rail: #1b245f;
-  --focus: #169bc4;
+  --line: #d9dddc;
+  --petrol: #1d5c5a;
+  --focus: #1d5c5a;
+}
+
+html[data-theme='dark'] {
+  --ink: #e6ebeb;
+  --muted: #9aa3a5;
+  --canvas: #14191a;
+  --surface: #1e2628;
+  --line: #2f383a;
+  --petrol: #3d8f8b;
+  --focus: #3d8f8b;
 }
 
 *,
@@ -28,21 +33,27 @@ body,
 }
 
 body {
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-family: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--ink);
-  background:
-    linear-gradient(180deg, #e7f4f8 0%, transparent 220px),
-    var(--paper);
-  background-attachment: fixed;
+  background: var(--canvas);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
 code,
 .mono {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.9em;
 }
 
 .display {
-  font-family: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+  font-stretch: 88%;
 }
 
 a:focus-visible,
@@ -60,21 +71,6 @@ input:focus-visible,
     animation: none !important;
     transition: none !important;
   }
-}
-
-@keyframes login-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.login-rise {
-  animation: login-rise 420ms ease-out both;
 }
 
 .markdown p {

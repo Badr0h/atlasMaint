@@ -5,9 +5,27 @@ export const UNAUTHORIZED_EVENT = 'atlasmaint:unauthorized';
 
 export type AuthUser = {
   token: string;
+  id?: number;
   email: string;
   fullName: string;
   roles: string[];
+  theme: 'LIGHT' | 'DARK';
+};
+
+export type Profile = {
+  id: number;
+  email: string;
+  fullName: string;
+  roles: string[];
+  createdAt: string;
+  theme: 'LIGHT' | 'DARK';
+};
+
+export type UpdateProfilePayload = {
+  fullName?: string;
+  currentPassword?: string;
+  newPassword?: string;
+  theme?: 'LIGHT' | 'DARK';
 };
 
 export class ApiError extends Error {
@@ -73,25 +91,33 @@ export async function apiFetch<T>(
 export async function loginRequest(email: string, password: string): Promise<AuthUser> {
   const data = await apiFetch<{
     token: string;
+    id: number;
     email: string;
     fullName: string;
     roles: string[];
+    theme: 'LIGHT' | 'DARK';
   }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   });
   return {
     token: data.token,
+    id: data.id,
     email: data.email,
     fullName: data.fullName,
     roles: data.roles,
+    theme: data.theme === 'DARK' ? 'DARK' : 'LIGHT',
   };
 }
 
-export async function meRequest(token: string) {
-  return apiFetch<{ id: number; email: string; fullName: string; roles: string[] }>(
+export async function meRequest(token: string): Promise<Profile> {
+  return apiFetch<Profile>('/api/auth/me', { method: 'GET' }, token);
+}
+
+export async function updateProfileRequest(token: string, payload: UpdateProfilePayload): Promise<Profile> {
+  return apiFetch<Profile>(
     '/api/auth/me',
-    { method: 'GET' },
+    { method: 'PATCH', body: JSON.stringify(payload) },
     token,
   );
 }

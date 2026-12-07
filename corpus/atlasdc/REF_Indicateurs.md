@@ -3,7 +3,7 @@ Les tableaux de bord appliquent exactement les formules ci-dessous. Un indicateu
 
 1. La période
 
-Par défaut, les six derniers mois civils, mois en cours inclus, du premier jour du premier mois à aujourd'hui. Les heures situées après l'instant présent ne comptent pas. La comparaison se fait avec la période immédiatement précédente, de même durée. Un mois sans activité apparaît quand même, avec des zéros. Les OT ouverts, en cours et en retard affichés en tête sont l'état à l'instant de la consultation : ils ne dépendent pas de la période.
+L'écran se partage en quatre pages : vue d'ensemble, fiabilité, continuité de service, coûts. Par défaut, les six derniers mois civils, mois en cours inclus, du premier jour du premier mois à aujourd'hui. Les autres choix sont le mois en cours, 3 mois et 12 mois. Les heures situées après l'instant présent ne comptent pas. La comparaison se fait avec la période immédiatement précédente, de même durée. Un mois sans activité apparaît quand même, avec des zéros. Les OT ouverts, en cours et en retard affichés en tête sont l'état à l'instant de la consultation : ils ne dépendent pas de la période.
 
 2. Disponibilité du parc
 

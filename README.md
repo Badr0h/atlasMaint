@@ -4,6 +4,7 @@ GMAO intelligente pour data center (PFA EMSI) — garde-fou de redondance, assis
 
 [![CI](https://github.com/Badr0h/atlasMaint/actions/workflows/ci.yml/badge.svg)](https://github.com/Badr0h/atlasMaint/actions/workflows/ci.yml)
 
+> **Cerveau projet (IA / onboarding complet)** → [`ATLASMAINT_BRAIN.md`](ATLASMAINT_BRAIN.md)  
 > **Reprise de chat / état du chantier** → [`HANDOFF.md`](HANDOFF.md) (fait, reste, git, pièges, prompt de reprise).
 
 ## Stack
@@ -21,14 +22,15 @@ GMAO intelligente pour data center (PFA EMSI) — garde-fou de redondance, assis
 ## Fonctionnalités
 
 - **Patrimoine** : zones, équipements, groupes de redondance (N, N+1, 2N), historique d'interventions et coûts par équipement.
-- **Ordres de travail** : création, affectation, démarrage, clôture avec code panne, rapport et pièces consommées (sortie de stock automatique).
+- **Ordres de travail** : création, affectation, démarrage, clôture avec code panne, rapport et pièces consommées (sortie de stock automatique). L'annulation (responsable ou administrateur) se fait dans une fenêtre de l'application : motif d'au moins 15 caractères, versé au journal d'audit. Si l'intervention était en cours avec coupure, l'équipement redevient opérationnel.
 - **Garde-fou de redondance** : avant tout démarrage avec mise hors service, le groupe est évalué — VERT (marge), ORANGE (plus de marge, confirmation explicite), ROUGE (capacité insuffisante, blocage 409 ; seul le responsable maintenance peut forcer avec une justification tracée).
 - **Maintenance préventive** : plans périodiques, génération des OT échus.
-- **Stock** : pièces, seuils d'alerte, mouvements.
-- **Assistant** : une question sur le site passe par trois niveaux. Le cache exact ou sémantique répond tout de suite. Sinon la recherche hybride cite les procédures `[n]`. Si la question porte sur l'état du site (équipement, groupe, OT, stock, échéances, indicateurs), les faits sont lus dans la base à l'instant de la question et cités `[D1]`, selon le rôle connecté ; ces réponses ne sont pas mises en cache. Sans document ni donnée, le modèle répond quand même et la réponse est marquée « Réponse générale, non sourcée ». Une question électricité rappelle que seule la consignation AtlasDC autorise l'intervention. Les réponses longues arrivent en arrière-plan (SSE) et se poursuivent en changeant de page.
+- **Pièces** (`/stock`) : références, seuils d'alerte, mouvements, valeur du stock.
+- **Assistant** : écran plein en trois colonnes (historique daté, conversation, contexte équipement + moteur). Une question passe par trois niveaux. Le cache exact ou sémantique répond tout de suite. Sinon la recherche hybride cite les procédures `[n]`. Si la question porte sur l'état du site (équipement, groupe, OT, stock, échéances, indicateurs), les faits sont lus dans la base à l'instant et cités `[D1]`, selon le rôle ; ces réponses ne sont pas mises en cache. Sans document ni donnée, le modèle répond quand même et la réponse est marquée « Réponse générale, non sourcée ». Une question électricité rappelle que seule la consignation AtlasDC autorise l'intervention. Les réponses longues arrivent en arrière-plan (SSE) et se poursuivent en changeant de page.
 - **Notifications** : cloche en temps réel (SSE) pour les affectations, les verdicts de garde et les pièces sous le seuil.
-- **Tableaux de bord** : lecture rapide, MTBF, MTTR, disponibilité, ratio préventif, coûts, heures en redondance dégradée, forçages (`GET /api/kpis`). Chaque indicateur affiche sa formule, l'écart avec la période précédente et une courbe des mois.
+- **Tableaux de bord** : quatre pages (vue d'ensemble, fiabilité, continuité de service, coûts), période 1 / 3 / 6 / 12 mois, lecture rapide, formules, écart avec la période précédente. Les chiffres sont ceux de `GET /api/kpis`, calculés sur les mêmes vues que Power BI.
 - **Audit** : journal des actions sensibles (forçages, changements de statut, administration).
+- **Profil** : chaque utilisateur consulte son compte, change son nom et son mot de passe, et choisit le thème clair ou sombre (enregistré sur le compte). L'administrateur peut aussi modifier le nom et réinitialiser le mot de passe d'un autre compte depuis Administration → Utilisateurs.
 
 ## Démarrage
 
@@ -67,12 +69,13 @@ docker compose down -v     # arrêt + remise à zéro de la base (avant une dém
 
 Mot de passe : `AtlasMaint2026!`
 
-| Email | Rôle |
-|-------|------|
-| `admin@atlasmaint.local` | ADMIN |
-| `responsable@atlasmaint.local` | MAINTENANCE_MANAGER |
-| `technicien@atlasmaint.local` | TECHNICIAN |
-| `direction@atlasmaint.local` | DIRECTION |
+| Email | Rôle | Personne |
+|-------|------|----------|
+| `admin@atlasmaint.local` | ADMIN | Administrateur Atlas |
+| `responsable@atlasmaint.local` | MAINTENANCE_MANAGER | Sara Responsable |
+| `technicien@atlasmaint.local` | TECHNICIAN | Karim Technicien |
+| `technicien2@atlasmaint.local` | TECHNICIAN | Youssef Technicien |
+| `direction@atlasmaint.local` | DIRECTION | Nadia Direction |
 
 ## Scénario de démonstration — CRAH-12
 
@@ -88,6 +91,8 @@ Groupe `CRAH-SI2` : 6 CRAH installés, 5 nécessaires (N+1).
 ## Évaluation RAG
 
 `corpus/eval/questions.json` : 35 questions (documents, données live, culture générale, hors sujet). Lancement depuis *Administration → Évaluation du RAG*. Une question documentaire est correcte si elle est sourcée et contient le mot-clé attendu. Une question sans réponse dans le corpus est correcte si elle est refusée ou marquée réponse générale. Les questions live ne sont pas notées contre la base : l'évaluation tourne sans utilisateur, donc sans faits.
+
+Mesure du 7 décembre 2026 (qwen2.5:7b, corpus 23 documents) : **24/28 réponses documentaires correctes (85,7 %)**, **7/7 refus ou réponses générales justifiés**, 1 faux refus (Q23). Les écarts restants sont des formulations du modèle (Q17 dit « 1 heure » au lieu de « 30 minutes », Q19 et Q24 n'emploient pas le mot-clé attendu). L'objectif du cahier des charges est 70 %.
 
 Régénérer le corpus fictif : `python corpus/generate_corpus.py` (requiert `reportlab` et `python-docx`).
 
@@ -115,13 +120,15 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) exécute les deux.
 | Document | Contenu |
 |----------|---------|
 | **[`HANDOFF.md`](HANDOFF.md)** | Reprise de travail : fait / reste, git, pièges, prompt pour un nouveau chat |
-| `Cahier_des_charges_AtlasMaint.pdf` | CDC |
+| [`frontend/README.md`](frontend/README.md) | Front : structure, identité, scripts |
+| [`maquettes/README.md`](maquettes/README.md) | Carte des écrans |
+| `Cahier_des_charges_AtlasMaint.pdf` | CDC d'origine (hypothèses plus larges que l'application livrée) |
 | `Conception_UML_AtlasMaint.pdf` | Conception |
 | `conception/AtlasMaint.mdj` | Modèle StarUML |
-| `bi/README.md` | Power BI (vues étoile, rôle `atlas_bi`) |
-| `corpus/atlasdc/` | Corpus AtlasDC (procédures PDF/DOCX + guides `.md`) |
+| [`bi/README.md`](bi/README.md) | Power BI (vues étoile, rôle `atlas_bi`, mesures DAX) |
+| `corpus/atlasdc/` | Corpus AtlasDC (procédures PDF/DOCX + guides `.md` indexés par l'assistant) |
 
-Identité visuelle (résumé) : indigo Fès `#27348B`, cyan froid `#169BC4`, papier `#F4F6FA`, IBM Plex auto-hébergé, rail de redondance en barre du haut.
+Identité visuelle : graphite `#1E2628`, pétrole `#1D5C5A`, toile `#EEF0EF`, Archivo auto-hébergée (`frontend/src/tokens.ts`). Le menu permanent fait 232 px. Le rail de redondance est dans la barre du haut. L'entrée de menu du stock s'appelle **Pièces**.
 
 ## Développement local (optionnel)
 

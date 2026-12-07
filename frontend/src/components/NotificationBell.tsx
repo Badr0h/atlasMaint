@@ -1,4 +1,4 @@
-import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
+import { Bell } from 'lucide-react';
 import {
   Alert,
   Badge,
@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApi } from '../api/hooks';
 import type { Notification } from '../api/types';
 import { useRealtimeEvent } from '../realtime/realtime';
+import { c } from '../tokens';
 import { fmt, label, NOTIFICATION_LABELS } from './ui';
 
 const TONE: Record<string, 'error' | 'warning' | 'info' | 'success'> = {
@@ -27,7 +28,7 @@ const TONE: Record<string, 'error' | 'warning' | 'info' | 'success'> = {
   REDUNDANCY_VERT: 'success',
 };
 
-const DOT: Record<string, string> = { error: '#C62E2E', warning: '#C77700', info: '#27348B', success: '#1E8E5A' };
+const DOT: Record<string, string> = { error: c.crit, warning: c.warn, info: c.petrol, success: c.ok };
 
 export function NotificationBell() {
   const api = useApi();
@@ -82,10 +83,10 @@ export function NotificationBell() {
         <IconButton
           aria-label={unread ? `${unread} notification(s) non lue(s)` : 'Notifications'}
           onClick={(e) => setAnchor(e.currentTarget)}
-          size="large"
+          sx={{ color: c.ink }}
         >
-          <Badge badgeContent={unread} color="error" max={99}>
-            <NotificationsNoneOutlinedIcon />
+          <Badge badgeContent={unread} color="error" max={99} sx={{ '& .MuiBadge-badge': { fontSize: '0.68rem', height: 17, minWidth: 17 } }}>
+            <Bell size={19} strokeWidth={1.75} />
           </Badge>
         </IconButton>
       </Tooltip>
@@ -100,7 +101,12 @@ export function NotificationBell() {
       >
         <Box sx={{ px: 2, py: 1.25, display: 'flex', alignItems: 'center', borderBottom: '1px solid', borderColor: 'divider' }}>
           <Typography sx={{ fontWeight: 600, flex: 1 }}>
-            Notifications{unread ? ` · ${unread} non lue(s)` : ''}
+            Notifications
+            {unread > 0 && (
+              <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                {unread} non lue(s)
+              </Typography>
+            )}
           </Typography>
           <Button size="small" onClick={readAll} disabled={unread === 0}>
             Tout marquer comme lu
@@ -129,8 +135,8 @@ export function NotificationBell() {
                 cursor: 'pointer',
                 borderTop: i ? '1px solid' : 'none',
                 borderColor: 'divider',
-                bgcolor: n.read ? 'transparent' : '#F5F9FD',
-                '&:hover, &:focus-visible': { bgcolor: '#EAF2F9' },
+                bgcolor: n.read ? 'transparent' : c.subtle,
+                '&:hover, &:focus-visible': { bgcolor: c.petrolTint },
               }}
             >
               <Box
@@ -186,7 +192,10 @@ export function NotificationBell() {
             }
             sx={{ maxWidth: 420 }}
           >
-            <strong>{label(NOTIFICATION_LABELS, toast.kind)}</strong> — {toast.message}
+            <strong>{label(NOTIFICATION_LABELS, toast.kind)}</strong>
+            <Box component="span" sx={{ display: 'block' }}>
+              {toast.message}
+            </Box>
           </Alert>
         ) : (
           <span />

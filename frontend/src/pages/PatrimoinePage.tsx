@@ -15,7 +15,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+import { X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useApi, useLoad } from '../api/hooks';
@@ -36,8 +36,9 @@ import {
   TYPE_LABELS,
   WorkOrderStatusTag,
 } from '../components/ui';
-import { VerdictChip, VerdictStripe } from '../components/VerdictChip';
+import { VerdictChip } from '../components/VerdictChip';
 import { CreateWorkOrderDialog } from '../components/WorkOrderDialogs';
+import { c } from '../tokens';
 
 export function PatrimoinePage() {
   const equipments = useLoad((a) => a.assets.equipments());
@@ -192,15 +193,14 @@ function GroupCard({ group, selected, onSelect }: { group: GroupState; selected:
         color: 'inherit',
         cursor: 'pointer',
         border: '1px solid',
-        borderColor: selected ? '#27348B' : 'divider',
-        boxShadow: selected ? '0 0 0 2px rgba(21,101,168,0.25)' : undefined,
-        '&:hover': { borderColor: '#27348B' },
+        borderColor: selected ? c.petrol : 'divider',
+        bgcolor: selected ? c.petrolTint : c.surface,
+        '&:hover': { borderColor: c.petrol },
       }}
     >
-      <VerdictStripe verdict={group.state} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-          <Typography className="mono" sx={{ fontWeight: 700, fontSize: '0.9rem', flex: 1 }}>
+          <Typography sx={{ fontWeight: 600, fontSize: '0.9375rem', flex: 1 }}>
             {group.code}
           </Typography>
           <VerdictChip verdict={group.state} />
@@ -208,10 +208,10 @@ function GroupCard({ group, selected, onSelect }: { group: GroupState; selected:
         <Typography variant="body2" color="text.secondary" noWrap title={group.name}>
           {group.name}
         </Typography>
-        <Typography className="mono" sx={{ fontSize: '1.4rem', fontWeight: 700, mt: 0.5 }}>
+        <Typography sx={{ fontSize: '1.375rem', fontWeight: 600, fontStretch: '88%', mt: 0.75 }}>
           {group.availableCount}/{group.totalCount}
-          <Typography component="span" className="mono" color="text.secondary" sx={{ fontSize: '0.8rem', ml: 1 }}>
-            N={group.requiredCount} · {label(MODE_LABELS, group.mode)}
+          <Typography component="span" color="text.secondary" sx={{ fontSize: '0.8rem', ml: 1 }}>
+            disponibles, besoin {group.requiredCount} ({label(MODE_LABELS, group.mode)})
           </Typography>
         </Typography>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.75 }}>
@@ -220,10 +220,10 @@ function GroupCard({ group, selected, onSelect }: { group: GroupState; selected:
               key={m.code}
               title={EQUIPMENT_STATUS_LABELS[m.status]}
               sx={{
-                width: 10,
-                height: 10,
+                width: 8,
+                height: 14,
                 borderRadius: '2px',
-                bgcolor: m.available ? (m.status === 'DEGRADED' ? '#C77700' : '#1E8E5A') : '#C62E2E',
+                bgcolor: !m.available ? c.crit : m.status === 'DEGRADED' ? c.warn : m.status === 'IN_MAINTENANCE' ? c.maint : c.ok,
               }}
             />
           ))}
@@ -269,11 +269,11 @@ function EquipmentDrawer({
     <Drawer anchor="right" open={equipmentId !== null} onClose={onClose}>
       <Box sx={{ width: { xs: '100vw', sm: 520 }, p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Typography variant="h6" className="mono" sx={{ flex: 1 }}>
+          <Typography variant="h6" sx={{ flex: 1 }}>
             {d?.equipment.code ?? 'Équipement'}
           </Typography>
           <IconButton onClick={onClose} aria-label="Fermer">
-            <CloseIcon />
+            <X size={18} strokeWidth={1.75} />
           </IconButton>
         </Box>
         <LoadState loading={detail.loading} error={detail.error} />
@@ -282,8 +282,8 @@ function EquipmentDrawer({
             <Box>
               <Typography sx={{ fontWeight: 600 }}>{d.equipment.name}</Typography>
               <Typography variant="body2" color="text.secondary">
-                {d.equipment.modelLabel} · {d.equipment.zoneName}
-                {d.equipment.serialNumber ? ` · S/N ${d.equipment.serialNumber}` : ''}
+                {d.equipment.modelLabel}, {d.equipment.zoneName}
+                {d.equipment.serialNumber ? `, S/N ${d.equipment.serialNumber}` : ''}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Mis en service le {fmt.day(d.equipment.commissionedOn)}
@@ -323,7 +323,7 @@ function EquipmentDrawer({
                 <Typography variant="caption" color="text.secondary">
                   Main d'œuvre cumulée
                 </Typography>
-                <Typography className="mono" sx={{ fontWeight: 700 }}>
+                <Typography sx={{ fontWeight: 600, fontSize: '1.05rem' }}>
                   {fmt.mad(d.totalLaborCost)}
                 </Typography>
               </Paper>
@@ -331,7 +331,7 @@ function EquipmentDrawer({
                 <Typography variant="caption" color="text.secondary">
                   Pièces cumulées
                 </Typography>
-                <Typography className="mono" sx={{ fontWeight: 700 }}>
+                <Typography sx={{ fontWeight: 600, fontSize: '1.05rem' }}>
                   {fmt.mad(d.totalPartsCost)}
                 </Typography>
               </Paper>

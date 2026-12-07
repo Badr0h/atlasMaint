@@ -37,6 +37,10 @@ public class UserAccount {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
+    /** LIGHT ou DARK : thème d'interface choisi par l'utilisateur. */
+    @Column(length = 8)
+    private String theme = "LIGHT";
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "user_roles",
@@ -83,6 +87,14 @@ public class UserAccount {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getTheme() {
+        return theme == null ? "LIGHT" : theme;
+    }
+
+    public void setTheme(String theme) {
+        this.theme = theme;
     }
 
     public Set<Role> getRoles() {

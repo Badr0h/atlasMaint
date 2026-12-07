@@ -18,11 +18,12 @@ import type { GuardEvaluation, Verdict, WorkOrder } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { label, LoadState, MODE_LABELS } from './ui';
 import { VerdictChip } from './VerdictChip';
+import { c } from '../tokens';
 
 const BANNER: Record<Verdict, { bg: string; border: string; title: string }> = {
-  VERT: { bg: '#F1F8F4', border: '#1E8E5A', title: 'Redondance conservée' },
-  ORANGE: { bg: '#FFF7EB', border: '#C77700', title: 'Plus aucune marge pendant l’intervention' },
-  ROUGE: { bg: '#FDF1F0', border: '#C62E2E', title: 'Capacité insuffisante : démarrage bloqué' },
+  VERT: { bg: '#EEF4EF', border: c.ok, title: 'Redondance conservée' },
+  ORANGE: { bg: '#F8F1E6', border: c.warn, title: 'Plus aucune marge pendant l’intervention' },
+  ROUGE: { bg: '#F7ECEA', border: c.crit, title: 'Capacité insuffisante : démarrage bloqué' },
 };
 
 const MIN_JUSTIFICATION = 15;
@@ -98,7 +99,7 @@ export function GuardDialog({ workOrder, onClose, onStarted }: Props) {
       <DialogTitle sx={{ pb: 1 }}>
         Démarrer {workOrder?.reference}
         <Typography variant="body2" color="text.secondary">
-          {workOrder?.equipmentCode} · {workOrder?.title}
+          {workOrder?.equipmentCode}, {workOrder?.title}
         </Typography>
       </DialogTitle>
       <DialogContent dividers>
@@ -116,7 +117,7 @@ export function GuardDialog({ workOrder, onClose, onStarted }: Props) {
             {evaluation.groupCode ? (
               <Box>
                 <Typography variant="caption" color="text.secondary">
-                  Groupe {evaluation.groupCode} · {evaluation.groupName} · mode {label(MODE_LABELS, evaluation.mode)}
+                  Groupe {evaluation.groupCode}, {evaluation.groupName}, mode {label(MODE_LABELS, evaluation.mode)}
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 3, my: 1.25 }}>
                   <Figure label="Besoin N" value={evaluation.requiredCount} />
@@ -134,7 +135,6 @@ export function GuardDialog({ workOrder, onClose, onStarted }: Props) {
                     return (
                       <Box
                         key={m.code}
-                        className="mono"
                         title={m.status}
                         sx={{
                           px: 1,
@@ -143,9 +143,9 @@ export function GuardDialog({ workOrder, onClose, onStarted }: Props) {
                           fontWeight: 600,
                           borderRadius: 1,
                           border: '1px solid',
-                          borderColor: target ? banner.border : m.available ? '#1E8E5A55' : '#C62E2E55',
-                          bgcolor: target ? `${banner.border}18` : m.available ? '#F1F8F4' : '#FDF1F0',
-                          color: m.available ? '#0D2137' : '#C62E2E',
+                          borderColor: target ? banner.border : m.available ? `${c.ok}55` : `${c.crit}55`,
+                          bgcolor: target ? `${banner.border}18` : m.available ? '#EEF4EF' : '#F7ECEA',
+                          color: m.available ? c.ink : c.crit,
                           textDecoration: m.available ? 'none' : 'line-through',
                         }}
                       >
@@ -176,7 +176,7 @@ export function GuardDialog({ workOrder, onClose, onStarted }: Props) {
                 minRows={3}
                 value={justification}
                 onChange={(e) => setJustification(e.target.value)}
-                helperText={`${justification.trim().length}/${MIN_JUSTIFICATION} caractères minimum · enregistrée dans l'audit`}
+                helperText={`${justification.trim().length}/${MIN_JUSTIFICATION} caractères minimum, enregistrée dans l'audit`}
                 error={justification.length > 0 && !justificationOk}
               />
             )}
@@ -221,7 +221,7 @@ export function GuardDialog({ workOrder, onClose, onStarted }: Props) {
 function Figure({ label, value, color }: { label: string; value: number; color?: string }) {
   return (
     <Box>
-      <Typography className="mono" sx={{ fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.1, color }}>
+      <Typography sx={{ fontSize: '1.5rem', fontWeight: 600, fontStretch: '88%', lineHeight: 1.1, color }}>
         {value}
       </Typography>
       <Typography variant="caption" color="text.secondary">

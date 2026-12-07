@@ -7,7 +7,7 @@ Créé : l'OT existe, personne n'est encore chargé de le faire.
 Affecté : un technicien est nommé, l'intervention n'a pas commencé. La garde n'a pas encore tranché, elle tranchera au démarrage, parce que l'état du groupe peut changer entre-temps.
 En cours : l'équipement est arrêté pour l'intervention si l'OT demande une coupure. Il ne compte plus parmi les disponibles de son groupe.
 Clôturé : le rapport est saisi, les pièces sont sorties, l'équipement retrouve un statut. Le rapport est versé à la base de connaissance.
-Annulé : l'OT n'aura pas lieu. Un motif est enregistré.
+Annulé : l'OT n'aura pas lieu. Le responsable maintenance ou l'administrateur écrit le motif dans la fenêtre d'annulation de l'application, au moins 15 caractères, puis confirme. Le motif est versé au journal d'audit. Le technicien et la direction n'annulent pas. Si l'intervention avait déjà démarré avec coupure, l'équipement redevient opérationnel.
 
 Un OT est en retard quand il est encore créé ou affecté et que sa fin planifiée est dépassée. Un OT en cours n'est pas compté comme en retard : il est déjà pris en charge.
 

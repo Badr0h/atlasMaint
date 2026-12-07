@@ -6,6 +6,7 @@ import ma.emsi.atlasmaint.security.Roles;
 import ma.emsi.atlasmaint.user.UserAdminService.CreateUserRequest;
 import ma.emsi.atlasmaint.user.UserAdminService.RoleDto;
 import ma.emsi.atlasmaint.user.UserAdminService.RolesRequest;
+import ma.emsi.atlasmaint.user.UserAdminService.UpdateUserRequest;
 import ma.emsi.atlasmaint.user.UserAdminService.UserDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -50,6 +51,11 @@ public class UserAdminController {
     @PutMapping("/{id}/roles")
     public UserDto roles(@PathVariable Long id, @Valid @RequestBody RolesRequest req) {
         return service.updateRoles(id, req.roles());
+    }
+
+    @PutMapping("/{id}")
+    public UserDto update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest req) {
+        return service.update(id, req);
     }
 
     @PatchMapping("/{id}")

@@ -1,6 +1,7 @@
 package ma.emsi.atlasmaint.auth;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -32,6 +33,7 @@ class AuthSmokeTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.roles[0]").value("ADMIN"))
+                .andExpect(jsonPath("$.theme").value("LIGHT"))
                 .andReturn();
 
         String body = login.getResponse().getContentAsString();
@@ -39,7 +41,26 @@ class AuthSmokeTest {
 
         mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("admin@atlasmaint.local"));
+                .andExpect(jsonPath("$.email").value("admin@atlasmaint.local"))
+                .andExpect(jsonPath("$.theme").value("LIGHT"));
+
+        mockMvc.perform(patch("/api/auth/me")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"theme":"DARK"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.theme").value("DARK"));
+
+        mockMvc.perform(patch("/api/auth/me")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"theme":"LIGHT"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.theme").value("LIGHT"));
     }
 
     @Test

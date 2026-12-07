@@ -22,6 +22,7 @@ import type { Notification, SparePart } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { fmt, LoadState, Mono, PageHeader, Section, SimpleTag } from '../components/ui';
 import { useRealtimeEvent } from '../realtime/realtime';
+import { c } from '../tokens';
 
 export function StockPage() {
   const { hasAnyRole } = useAuth();
@@ -91,7 +92,7 @@ export function StockPage() {
                 key={p.id}
                 id={`part-${p.id}`}
                 selected={p.id === highlighted}
-                sx={p.id === highlighted ? { outline: '2px solid #27348B', outlineOffset: -2 } : undefined}
+                sx={p.id === highlighted ? { outline: `2px solid ${c.petrol}`, outlineOffset: -2 } : undefined}
               >
                 <TableCell>
                   <Mono strong>{p.reference}</Mono>
@@ -222,7 +223,7 @@ function ReceiveDialog({
         <DialogTitle>Réception de pièces</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ mb: 2 }}>
-            <Mono strong>{part?.reference}</Mono> · {part?.name} — en stock : {part?.quantityOnHand} (seuil {part?.minQuantity})
+            <Mono strong>{part?.reference}</Mono> {part?.name}, en stock : {part?.quantityOnHand} (seuil {part?.minQuantity})
           </Typography>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>

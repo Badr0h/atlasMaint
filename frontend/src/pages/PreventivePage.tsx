@@ -172,7 +172,7 @@ function CreatePlanDialog({ open, onClose, onCreated }: { open: boolean; onClose
         <TextField select label="Équipement" value={equipmentId} onChange={(e) => setEquipmentId(Number(e.target.value))}>
           {(equipments.data ?? []).map((e) => (
             <MenuItem key={e.id} value={e.id}>
-              {e.code} · {e.name}
+              {e.code}, {e.name}
             </MenuItem>
           ))}
         </TextField>

@@ -37,6 +37,13 @@ public class UserAdminService {
     public record RolesRequest(@NotEmpty List<String> roles) {
     }
 
+    /** Nom et/ou mot de passe. Les champs absents ou vides ne sont pas modifiés. */
+    public record UpdateUserRequest(
+            @Size(min = 2, max = 180) String fullName,
+            @Size(min = 8, max = 100) String password
+    ) {
+    }
+
     public record RoleDto(String code, String label) {
     }
 
@@ -87,6 +94,28 @@ public class UserAdminService {
         UserAccount u = find(id);
         u.setRoles(resolveRoles(codes));
         audit.log("USER_ROLES", "User", u.getId(), u.getEmail() + " " + codes);
+        return UserDto.of(u);
+    }
+
+    @Transactional
+    public UserDto update(Long id, UpdateUserRequest req) {
+        UserAccount u = find(id);
+        boolean touched = false;
+        if (req.fullName() != null && !req.fullName().isBlank()) {
+            u.setFullName(req.fullName().trim());
+            touched = true;
+        }
+        if (req.password() != null && !req.password().isBlank()) {
+            u.setPasswordHash(passwordEncoder.encode(req.password()));
+            audit.log("USER_PASSWORD_RESET", "User", u.getId(), u.getEmail());
+            touched = true;
+        }
+        if (!touched) {
+            throw new BusinessException("NOTHING_TO_UPDATE", "Indiquez un nom ou un mot de passe");
+        }
+        if (req.fullName() != null && !req.fullName().isBlank()) {
+            audit.log("USER_UPDATED", "User", u.getId(), u.getEmail() + " nom=" + u.getFullName());
+        }
         return UserDto.of(u);
     }
 

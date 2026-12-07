@@ -37,6 +37,10 @@
 3. Option recommandée pour le rendu final : extension **PlantUML** (ou coller le contenu des `.puml` dans un outil PlantUML) — les PNG / le PDF sont déjà prêts pour la séance.
 4. Régénérer : `python generate_uml.py`
 
+## Application réalisée (7 décembre 2026)
+
+Les diagrammes décrivent la conception. L'application qui tourne est plus petite que certaines hypothèses du cahier des charges : un site, 18 équipements, génération par `qwen2.5:7b` via un client HTTP Ollama (pas Spring AI, pas Ministral). L'annulation d'un OT se fait dans une fenêtre de l'application, avec un motif versé à l'audit. L'identité visuelle est dans `frontend/src/tokens.ts`. Le détail d'exécution est dans le [`README`](../README.md) racine.
+
 ## Note pédagogique
 
 - **Boîte noire** : l'acteur dialogue avec le système AtlasMaint vu comme une seule boîte.
