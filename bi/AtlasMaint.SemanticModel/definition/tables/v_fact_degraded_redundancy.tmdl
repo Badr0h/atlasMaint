@@ -1,0 +1,82 @@
+table v_fact_degraded_redundancy
+	lineageTag: c7f6a124-0b36-5af7-9994-4970f5e95730
+
+	column period_id
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: a221e75b-2815-52cc-8a4a-3e1eccd637d0
+		summarizeBy: none
+		sourceColumn: period_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column redundancy_group_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 7914aca3-4726-5172-b106-bd3fc1cea8a4
+		summarizeBy: none
+		sourceColumn: redundancy_group_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column state
+		dataType: string
+		lineageTag: 781ecdeb-00ae-50e1-a6f9-b4e5558bd58c
+		summarizeBy: none
+		sourceColumn: state
+
+		annotation SummarizationSetBy = Automatic
+
+	column started_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 0b1af2d8-b186-5cf2-afac-73954aa85408
+		summarizeBy: none
+		sourceColumn: started_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column ended_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 160bad62-e669-5e25-a768-fd0850dbee10
+		summarizeBy: none
+		sourceColumn: ended_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: 08619154-2401-5755-82f0-97fb047c826b
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column hours
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 7ef7b683-10e3-5b67-a933-924f50f8447d
+		summarizeBy: sum
+		sourceColumn: hours
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_fact_degraded_redundancy = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5434", "atlasmaint"),
+				    Data = Source{[Schema="public",Item="v_fact_degraded_redundancy"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"period_id", Int64.Type}, {"redundancy_group_id", Int64.Type}, {"state", type text}, {"started_at", type datetime}, {"ended_at", type datetime}, {"date_key", type date}, {"hours", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

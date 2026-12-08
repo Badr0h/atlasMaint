@@ -1,0 +1,83 @@
+table v_fact_failures
+	lineageTag: 8e82ee9a-be74-508a-989f-18660b60e7e1
+
+	column work_order_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: dd05c808-71e6-59c6-99bd-dd98adf6d992
+		summarizeBy: none
+		sourceColumn: work_order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column reference
+		dataType: string
+		lineageTag: 1fc17aca-6a2a-5e99-b642-cfc07e1da12a
+		summarizeBy: none
+		sourceColumn: reference
+
+		annotation SummarizationSetBy = Automatic
+
+	column equipment_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 5bb20444-c81c-52df-9bf8-5836ff980b3d
+		summarizeBy: none
+		sourceColumn: equipment_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column failure_code_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 66c173a4-ec18-5cb8-8341-13078a82cb83
+		summarizeBy: none
+		sourceColumn: failure_code_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column failure_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 3d624dd0-e95d-5901-a6d6-e4547fe90788
+		summarizeBy: none
+		sourceColumn: failure_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: de64291f-cf68-5531-91d6-50d9a104ed44
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column repair_hours
+		dataType: double
+		formatString: #,0.00
+		lineageTag: d83dd796-d63f-513a-a9df-5e09114b744b
+		summarizeBy: sum
+		sourceColumn: repair_hours
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_fact_failures = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5434", "atlasmaint"),
+				    Data = Source{[Schema="public",Item="v_fact_failures"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"work_order_id", Int64.Type}, {"reference", type text}, {"equipment_id", Int64.Type}, {"failure_code_id", Int64.Type}, {"failure_at", type datetime}, {"date_key", type date}, {"repair_hours", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

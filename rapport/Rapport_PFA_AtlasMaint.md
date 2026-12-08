@@ -592,7 +592,7 @@ Les quatre pages KPI consomment `GET /api/kpis` sur les mêmes vues que Power BI
 
 ### Écarts assumés avec le CDC v6.1
 
-Le cahier des charges imaginait un parc plus large (~80 équipements) et une autre stack IA. La livraison recentre le discours sur **18 équipements**, **5 groupes**, **5 zones**, et le couple **qwen2.5:7b + client HTTP Ollama**. Le fichier `.pbix` n’est pas versionné ; le modèle (vues, rôle `atlas_bi`, mesures DAX) est documenté dans `bi/README.md` pour reconstruction. Ces écarts ne diminuent pas la démonstration : ils la rendent exécutable sur un poste étudiant.
+Le cahier des charges imaginait un parc plus large (~80 équipements) et une autre stack IA. La livraison recentre le discours sur **18 équipements**, **5 groupes**, **5 zones**, et le couple **qwen2.5:7b + client HTTP Ollama**. Le rapport Power BI est versionné sous `bi/AtlasMaint.pbip` (pages Direction, Fiabilité, Redondance), branché sur les mêmes vues et le rôle `atlas_bi`. Ces écarts ne diminuent pas la démonstration : ils la rendent exécutable sur un poste étudiant.
 
 ---
 

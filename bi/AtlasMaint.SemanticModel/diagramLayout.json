@@ -1,0 +1,165 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 1501.1081761288601,
+            "y": 594.81535675044233
+          },
+          "nodeIndex": "Mesures",
+          "nodeLineageTag": "5d9b1fbb-0b25-5398-b837-38ba23181ce0",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 797.34543221398746,
+            "y": 307.37246951646841
+          },
+          "nodeIndex": "v_dim_date",
+          "nodeLineageTag": "134a4839-78ce-5766-b11c-8a0aa2ddbacc",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 897.92738353507627,
+            "y": 636.24134930487378
+          },
+          "nodeIndex": "v_dim_equipment",
+          "nodeLineageTag": "5b62adb7-b9fd-5f97-989e-1633afae0bcc",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 283.10594347104575,
+            "y": 1263.6307135008847
+          },
+          "nodeIndex": "v_dim_failure_type",
+          "nodeLineageTag": "da4581c0-ab08-591f-88ee-272873ab2006",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1267.1081761288601,
+            "y": -50
+          },
+          "nodeIndex": "v_dim_redundancy_group",
+          "nodeLineageTag": "54c991c9-b187-5690-b753-389776b85ce6",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 1032.8503204767626
+          },
+          "nodeIndex": "v_dim_technician",
+          "nodeLineageTag": "b61354e1-63ce-5c8b-9a16-fb9a00d31ddd",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 508.37409445158227,
+            "y": 425.07515962318587
+          },
+          "nodeIndex": "v_fact_degraded_redundancy",
+          "nodeLineageTag": "c7f6a124-0b36-5af7-9994-4970f5e95730",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 584.79831555810836,
+            "y": 1078.6971528217227
+          },
+          "nodeIndex": "v_fact_failures",
+          "nodeLineageTag": "8e82ee9a-be74-508a-989f-18660b60e7e1",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 339.14828243859438,
+            "y": 725.61428796366886
+          },
+          "nodeIndex": "v_fact_interventions",
+          "nodeLineageTag": "3d44c209-9b19-5eb6-815e-c1bbdcca96c3",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1158.3894393705466,
+            "y": 278.99169100824315
+          },
+          "nodeIndex": "v_fact_overrides",
+          "nodeLineageTag": "13d27ba4-1fe6-503f-b170-7f53e139e325",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1196.1340715652073,
+            "y": 636.26120105107373
+          },
+          "nodeIndex": "v_fact_parts_consumption",
+          "nodeLineageTag": "6aefa692-8494-53ae-80f3-009f391d6732",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

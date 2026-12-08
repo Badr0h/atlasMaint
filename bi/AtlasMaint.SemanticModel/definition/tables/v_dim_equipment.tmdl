@@ -1,0 +1,152 @@
+table v_dim_equipment
+	lineageTag: 5b62adb7-b9fd-5f97-989e-1633afae0bcc
+
+	column equipment_id
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: d4677be8-0540-5794-b42f-98d9a91f5369
+		summarizeBy: none
+		sourceColumn: equipment_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column code
+		dataType: string
+		lineageTag: bcc6ad3d-1967-5569-bd47-a585a5c4054b
+		summarizeBy: none
+		sourceColumn: code
+
+		annotation SummarizationSetBy = Automatic
+
+	column name
+		dataType: string
+		lineageTag: 88fce0e0-904e-5407-b2dc-8704b80b3e40
+		summarizeBy: none
+		sourceColumn: name
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: f6beb917-faba-5f70-b603-f73e0391b689
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column criticality
+		dataType: string
+		lineageTag: 70e7a4de-7088-5adf-ac33-efce3ead38bb
+		summarizeBy: none
+		sourceColumn: criticality
+
+		annotation SummarizationSetBy = Automatic
+
+	column serial_number
+		dataType: string
+		lineageTag: a932b79f-857d-5196-95b0-be06e40d0352
+		summarizeBy: none
+		sourceColumn: serial_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column commissioned_on
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: ecae10c3-ef5a-5a1c-a8a9-ae275c024a36
+		summarizeBy: none
+		sourceColumn: commissioned_on
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column zone_code
+		dataType: string
+		lineageTag: 1adefcf9-c87b-5a21-880b-2d766efeaafa
+		summarizeBy: none
+		sourceColumn: zone_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column zone_name
+		dataType: string
+		lineageTag: 02b29de6-5a0b-5d05-82e6-904f2faffd29
+		summarizeBy: none
+		sourceColumn: zone_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column site_code
+		dataType: string
+		lineageTag: 6f6ef8c0-15a3-5f67-9912-10e68afc594c
+		summarizeBy: none
+		sourceColumn: site_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column site_name
+		dataType: string
+		lineageTag: 004df817-d1ad-5fba-aff0-42424d4f3083
+		summarizeBy: none
+		sourceColumn: site_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column manufacturer
+		dataType: string
+		lineageTag: 84607b2d-b936-5203-81cb-2869b22ab687
+		summarizeBy: none
+		sourceColumn: manufacturer
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_reference
+		dataType: string
+		lineageTag: f43a66ee-3899-56d8-af0b-9b6efd0310e5
+		summarizeBy: none
+		sourceColumn: model_reference
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_category
+		dataType: string
+		lineageTag: ad532c45-30c1-5b77-ae7a-5e87ad6b1a17
+		summarizeBy: none
+		sourceColumn: model_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column redundancy_group_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 46a1e63a-e861-5278-90ca-3bea6782ab94
+		summarizeBy: none
+		sourceColumn: redundancy_group_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column redundancy_group_code
+		dataType: string
+		lineageTag: bbfe996f-f16e-5254-8cc8-260ee5aa61d3
+		summarizeBy: none
+		sourceColumn: redundancy_group_code
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_dim_equipment = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5434", "atlasmaint"),
+				    Data = Source{[Schema="public",Item="v_dim_equipment"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"equipment_id", Int64.Type}, {"code", type text}, {"name", type text}, {"status", type text}, {"criticality", type text}, {"serial_number", type text}, {"commissioned_on", type date}, {"zone_code", type text}, {"zone_name", type text}, {"site_code", type text}, {"site_name", type text}, {"manufacturer", type text}, {"model_reference", type text}, {"model_category", type text}, {"redundancy_group_id", Int64.Type}, {"redundancy_group_code", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

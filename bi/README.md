@@ -69,4 +69,6 @@ Nb dérogations = COUNTROWS ( v_fact_overrides )
 
 L'historique de mai à novembre 2026 est généré par `V5__seed_history.sql` avec une graine fixe (`setseed(0.42)`) : une base recréée avec `docker compose down -v` produit exactement les mêmes chiffres.
 
-`Disponibilité %` et `Ratio préventif %` sont sur 100, comme `KpiMath` et l'écran Tableaux de bord. Le fichier `.pbix` n'est pas dans le dépôt : il se construit dans Power BI Desktop à partir de ce modèle.
+`Disponibilité %` et `Ratio préventif %` sont sur 100, comme `KpiMath` et l'écran Tableaux de bord.
+
+Le rapport est le projet Power BI `AtlasMaint.pbip` (dossier texte, ouvert par Power BI Desktop). Trois pages : Direction, Fiabilité, Redondance. Le segment Période est préfiltré de mai à décembre 2026, la fenêtre de l'historique AtlasDC. Identifiants au premier rafraîchissement : utilisateur `atlas_bi`, mot de passe `AtlasBI2026!`. Postgres doit écouter sur `localhost:5434`.

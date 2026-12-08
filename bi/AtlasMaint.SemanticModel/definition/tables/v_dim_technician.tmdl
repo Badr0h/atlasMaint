@@ -1,0 +1,49 @@
+table v_dim_technician
+	lineageTag: b61354e1-63ce-5c8b-9a16-fb9a00d31ddd
+
+	column technician_id
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: 5c412b28-8881-5491-a9e4-26d3ffa8096a
+		summarizeBy: none
+		sourceColumn: technician_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column full_name
+		dataType: string
+		lineageTag: e7f7cec9-c46d-5b0f-a2e4-c67d7d62f7a1
+		summarizeBy: none
+		sourceColumn: full_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column email
+		dataType: string
+		lineageTag: 5d7cc509-b743-5259-9f6d-6e7e1857b664
+		summarizeBy: none
+		sourceColumn: email
+
+		annotation SummarizationSetBy = Automatic
+
+	column active
+		dataType: boolean
+		lineageTag: 4327ac2f-a3ed-569c-9555-7511a4e183a7
+		summarizeBy: none
+		sourceColumn: active
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_dim_technician = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5434", "atlasmaint"),
+				    Data = Source{[Schema="public",Item="v_dim_technician"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"technician_id", Int64.Type}, {"full_name", type text}, {"email", type text}, {"active", type logical}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

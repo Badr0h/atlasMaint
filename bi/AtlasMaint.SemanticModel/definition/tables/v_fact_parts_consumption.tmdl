@@ -1,0 +1,119 @@
+table v_fact_parts_consumption
+	lineageTag: 6aefa692-8494-53ae-80f3-009f391d6732
+
+	column movement_id
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: cf2561bd-5a20-5ffd-9c27-79038453333d
+		summarizeBy: none
+		sourceColumn: movement_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column work_order_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 44a2f06b-ed63-5b4a-8ae5-dee74569e89c
+		summarizeBy: none
+		sourceColumn: work_order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column equipment_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 7b0175b8-840f-5c63-90c9-24d25d87a736
+		summarizeBy: none
+		sourceColumn: equipment_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column part_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 8d7ebe49-455f-57b5-af15-cda523b0775a
+		summarizeBy: none
+		sourceColumn: part_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column part_reference
+		dataType: string
+		lineageTag: 30bf8ca4-a1bd-5ef2-a449-6ca765f06aa4
+		summarizeBy: none
+		sourceColumn: part_reference
+
+		annotation SummarizationSetBy = Automatic
+
+	column part_name
+		dataType: string
+		lineageTag: 3780b0d5-9619-5320-af77-52e66c09ae0f
+		summarizeBy: none
+		sourceColumn: part_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantity
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2f03d9c9-cd4f-56d0-81a3-4da6e970d1ae
+		summarizeBy: sum
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_cost
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e051894a-533e-5799-8157-6558cb324220
+		summarizeBy: sum
+		sourceColumn: unit_cost
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 1d817206-336c-5599-b5c4-657c7bef4a2b
+		summarizeBy: sum
+		sourceColumn: amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column created_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: e6067a4f-66b4-56ea-a57d-541af4301ee7
+		summarizeBy: none
+		sourceColumn: created_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: a8aece80-3e69-52e0-b102-a28e32141465
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition v_fact_parts_consumption = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5434", "atlasmaint"),
+				    Data = Source{[Schema="public",Item="v_fact_parts_consumption"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"movement_id", Int64.Type}, {"work_order_id", Int64.Type}, {"equipment_id", Int64.Type}, {"part_id", Int64.Type}, {"part_reference", type text}, {"part_name", type text}, {"quantity", Int64.Type}, {"unit_cost", type number}, {"amount", type number}, {"created_at", type datetime}, {"date_key", type date}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,180 @@
+table v_fact_interventions
+	lineageTag: 3d44c209-9b19-5eb6-815e-c1bbdcca96c3
+
+	column intervention_id
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: d35fd8ae-c21e-589f-89c6-34a5e12edaa1
+		summarizeBy: none
+		sourceColumn: intervention_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column work_order_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: a43773fb-996b-5f1c-afb9-44c034d8f8e0
+		summarizeBy: none
+		sourceColumn: work_order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column reference
+		dataType: string
+		lineageTag: 652a4f8b-a05d-545d-8d02-ed58e446c1e3
+		summarizeBy: none
+		sourceColumn: reference
+
+		annotation SummarizationSetBy = Automatic
+
+	column equipment_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 4c2c793d-b879-5eba-8ad3-06fcd67efb40
+		summarizeBy: none
+		sourceColumn: equipment_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column type
+		dataType: string
+		lineageTag: 1fc3980a-0bb6-5fe7-806f-9372dd69a766
+		summarizeBy: none
+		sourceColumn: type
+
+		annotation SummarizationSetBy = Automatic
+
+	column priority
+		dataType: string
+		lineageTag: f2283e54-490f-5c4d-a084-a38fff34b901
+		summarizeBy: none
+		sourceColumn: priority
+
+		annotation SummarizationSetBy = Automatic
+
+	column requires_outage
+		dataType: boolean
+		lineageTag: 770fc005-f446-579e-8c2d-9210640d0759
+		summarizeBy: none
+		sourceColumn: requires_outage
+
+		annotation SummarizationSetBy = Automatic
+
+	column guard_verdict
+		dataType: string
+		lineageTag: 55adbcbf-56da-5165-a3f8-cf06e4e3086c
+		summarizeBy: none
+		sourceColumn: guard_verdict
+
+		annotation SummarizationSetBy = Automatic
+
+	column technician_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 2b9a8ffc-9b1a-5a61-9775-3e00cbf54f35
+		summarizeBy: none
+		sourceColumn: technician_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column failure_code_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: b09a208f-ea18-5061-8ad2-27d29b31eb68
+		summarizeBy: none
+		sourceColumn: failure_code_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column started_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 3b5e1572-e988-590e-99d3-51e72227cfc5
+		summarizeBy: none
+		sourceColumn: started_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column ended_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 16299431-41f7-577d-9852-643efe05e589
+		summarizeBy: none
+		sourceColumn: ended_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: 623db02a-15a6-56c3-b315-41138e5992c5
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column duration_hours
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 365c580e-da8f-52f5-87e3-2f3fcefb0921
+		summarizeBy: sum
+		sourceColumn: duration_hours
+
+		annotation SummarizationSetBy = Automatic
+
+	column labor_hours
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 5b5e885d-7b2d-5f21-b7e6-8ebbbc477928
+		summarizeBy: sum
+		sourceColumn: labor_hours
+
+		annotation SummarizationSetBy = Automatic
+
+	column labor_cost
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 2b753d52-dccc-548d-ae2e-ba2a88f8fa3f
+		summarizeBy: sum
+		sourceColumn: labor_cost
+
+		annotation SummarizationSetBy = Automatic
+
+	column parts_cost
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 3814b5e0-c39f-5044-b17b-3de1b4ec2074
+		summarizeBy: sum
+		sourceColumn: parts_cost
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_cost
+		dataType: double
+		formatString: #,0.00
+		lineageTag: ce6d081d-6b54-5352-96fe-4f3ea4780bfd
+		summarizeBy: sum
+		sourceColumn: total_cost
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_fact_interventions = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5434", "atlasmaint"),
+				    Data = Source{[Schema="public",Item="v_fact_interventions"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"intervention_id", Int64.Type}, {"work_order_id", Int64.Type}, {"reference", type text}, {"equipment_id", Int64.Type}, {"type", type text}, {"priority", type text}, {"requires_outage", type logical}, {"guard_verdict", type text}, {"technician_id", Int64.Type}, {"failure_code_id", Int64.Type}, {"started_at", type datetime}, {"ended_at", type datetime}, {"date_key", type date}, {"duration_hours", type number}, {"labor_hours", type number}, {"labor_cost", type number}, {"parts_cost", type number}, {"total_cost", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

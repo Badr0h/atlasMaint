@@ -1,0 +1,70 @@
+table Mesures
+	lineageTag: 5d9b1fbb-0b25-5398-b837-38ba23181ce0
+
+	measure 'Nb pannes' = COUNTROWS ( v_fact_failures )
+		formatString: #,0
+		lineageTag: adb741ab-d88d-51fa-8599-bf6a3bc2dc42
+
+	measure 'Heures calendaires' = COUNTROWS ( v_dim_date ) * 24 * DISTINCTCOUNT ( v_dim_equipment[equipment_id] )
+		formatString: #,0.00
+		lineageTag: 549bac80-8588-52fb-a31b-e62627a75c5d
+
+	measure 'Temps d''arrêt (h)' = SUM ( v_fact_failures[repair_hours] )
+		formatString: #,0.00
+		lineageTag: 83a554ea-b1d5-5263-99ca-b752d4ded019
+
+	measure 'MTTR (h)' = DIVIDE ( [Temps d'arrêt (h)], [Nb pannes] )
+		formatString: #,0.00
+		lineageTag: 041b910a-58a3-5ad8-b139-466efc0e5c95
+
+	measure 'MTBF (h)' = DIVIDE ( [Heures calendaires] - [Temps d'arrêt (h)], [Nb pannes] )
+		formatString: #,0.00
+		lineageTag: 9cb2298a-d0bc-5ffa-af41-4786fc602ea3
+
+	measure 'Disponibilité %' = 100 * ( 1 - DIVIDE ( [Temps d'arrêt (h)], [Heures calendaires] ) )
+		formatString: 0.0
+		lineageTag: 753fc594-9fc2-5f7d-8199-c1c5cf60d527
+
+	measure 'Nb préventif' = CALCULATE ( COUNTROWS ( v_fact_interventions ), v_fact_interventions[type] = "PREVENTIVE" )
+		formatString: #,0
+		lineageTag: d279d301-b0c3-5e00-83f8-b6a5983463bc
+
+	measure 'Nb correctif' = CALCULATE ( COUNTROWS ( v_fact_interventions ), v_fact_interventions[type] = "CORRECTIVE" )
+		formatString: #,0
+		lineageTag: b2757d32-ce31-5c69-8aff-4f48d3457533
+
+	measure 'Ratio préventif %' = 100 * DIVIDE ( [Nb préventif], [Nb préventif] + [Nb correctif] )
+		formatString: 0.0
+		lineageTag: f6d396c2-e09f-5612-92aa-8fb862229b96
+
+	measure 'Coût total (MAD)' = SUM ( v_fact_interventions[total_cost] )
+		formatString: #,0.00
+		lineageTag: 6d96f828-15f5-5533-9790-e7b9a709265a
+
+	measure 'Coût pièces (MAD)' = SUM ( v_fact_parts_consumption[amount] )
+		formatString: #,0.00
+		lineageTag: 690d1309-a37b-541e-8822-060d970040e1
+
+	measure 'Heures redondance dégradée' = SUM ( v_fact_degraded_redundancy[hours] )
+		formatString: #,0.00
+		lineageTag: c2787c3c-cc9a-5234-9503-d37f7ffc4e0a
+
+	measure 'Heures ROUGE' = CALCULATE ( [Heures redondance dégradée], v_fact_degraded_redundancy[state] = "ROUGE" )
+		formatString: #,0.00
+		lineageTag: 4a42c3ab-70ef-5168-a3c8-1b40aa953ed5
+
+	measure 'Nb dérogations' = COUNTROWS ( v_fact_overrides )
+		formatString: #,0
+		lineageTag: 48d00ec6-f810-53d8-bdfe-4ad1b3ec2aec
+
+	column Mesures
+		lineageTag: cb7b9632-c26f-406a-9548-0bdd2412f992
+		isNameInferred
+		sourceColumn: [Mesures]
+
+	partition Mesures = calculated
+		mode: import
+		source = ROW ( "Mesures", "KPI" )
+
+	annotation PBI_ResultType = Table
+

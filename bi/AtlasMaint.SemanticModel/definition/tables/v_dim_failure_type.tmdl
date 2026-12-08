@@ -1,0 +1,49 @@
+table v_dim_failure_type
+	lineageTag: da4581c0-ab08-591f-88ee-272873ab2006
+
+	column failure_code_id
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: 5e2d618e-a2a0-532a-bef3-581af9cd1adb
+		summarizeBy: none
+		sourceColumn: failure_code_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column code
+		dataType: string
+		lineageTag: d6041826-0bd4-5c1b-b1ef-1a5511e40c5e
+		summarizeBy: none
+		sourceColumn: code
+
+		annotation SummarizationSetBy = Automatic
+
+	column label
+		dataType: string
+		lineageTag: 855bdbcb-069f-56e3-b431-7d13ada2ce72
+		summarizeBy: none
+		sourceColumn: label
+
+		annotation SummarizationSetBy = Automatic
+
+	column category
+		dataType: string
+		lineageTag: 43dca671-3231-5295-ab8a-bc1d726c04ec
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_dim_failure_type = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5434", "atlasmaint"),
+				    Data = Source{[Schema="public",Item="v_dim_failure_type"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"failure_code_id", Int64.Type}, {"code", type text}, {"label", type text}, {"category", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

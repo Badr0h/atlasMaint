@@ -1,0 +1,118 @@
+table v_fact_overrides
+	lineageTag: 13d27ba4-1fe6-503f-b170-7f53e139e325
+
+	column override_id
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: 528939b3-3b61-5d08-87da-58239af8de54
+		summarizeBy: none
+		sourceColumn: override_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column work_order_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: cf517e91-eeec-5d98-a2a6-2261ed9c729f
+		summarizeBy: none
+		sourceColumn: work_order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column reference
+		dataType: string
+		lineageTag: 088956fe-5e62-5776-8019-9ba7f71268b3
+		summarizeBy: none
+		sourceColumn: reference
+
+		annotation SummarizationSetBy = Automatic
+
+	column equipment_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 433471c1-5c81-5e70-b814-70a2e1db2e0a
+		summarizeBy: none
+		sourceColumn: equipment_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column redundancy_group_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 79c41f9e-e345-50af-a06d-7943f204acf2
+		summarizeBy: none
+		sourceColumn: redundancy_group_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column manager_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: a45caebe-c76a-5931-8ad0-a2b58b84ca20
+		summarizeBy: none
+		sourceColumn: manager_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column manager_name
+		dataType: string
+		lineageTag: 7938faec-9124-5cda-a1b4-dc8161d56ac0
+		summarizeBy: none
+		sourceColumn: manager_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column verdict
+		dataType: string
+		lineageTag: ee16f52d-bb07-5d00-a588-f9b83db0fe4d
+		summarizeBy: none
+		sourceColumn: verdict
+
+		annotation SummarizationSetBy = Automatic
+
+	column justification
+		dataType: string
+		lineageTag: 86b0225d-7933-5cd7-bd87-00c7d1edd9fa
+		summarizeBy: none
+		sourceColumn: justification
+
+		annotation SummarizationSetBy = Automatic
+
+	column created_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 76661c59-4ed1-50ea-aa77-ca561ae8204a
+		summarizeBy: none
+		sourceColumn: created_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: 7db1a5a7-7555-5b42-8443-5ea0665fdb69
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition v_fact_overrides = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5434", "atlasmaint"),
+				    Data = Source{[Schema="public",Item="v_fact_overrides"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"override_id", Int64.Type}, {"work_order_id", Int64.Type}, {"reference", type text}, {"equipment_id", Int64.Type}, {"redundancy_group_id", Int64.Type}, {"manager_id", Int64.Type}, {"manager_name", type text}, {"verdict", type text}, {"justification", type text}, {"created_at", type datetime}, {"date_key", type date}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

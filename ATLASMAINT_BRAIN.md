@@ -36,7 +36,7 @@
 | ~80 équipements, ~15 groupes | **18** équipements, **5** groupes, **5** zones |
 | Ministral + Spring AI | **qwen2.5:7b** + client HTTP Ollama |
 | Eval 30 questions | **35** questions ; **24/28 = 85,7 %** doc |
-| `.pbix` dans le dépôt | Modèle documenté dans `bi/README.md`, **pas de .pbix** |
+| Fichier Power BI | Projet texte `bi/AtlasMaint.pbip` (Direction, Fiabilité, Redondance) |
 | 4 zones | **5** zones : SI1, SI2, ELEC, GE, TOIT |
 
 **Toujours parler du livré** dans le rapport, la démo, les réponses IA.

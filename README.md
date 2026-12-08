@@ -98,7 +98,7 @@ Régénérer le corpus fictif : `python corpus/generate_corpus.py` (requiert `re
 
 ## Power BI
 
-Voir `bi/README.md` (connexion PostgreSQL `localhost:5434`, rôle `atlas_bi`, modèle en étoile, mesures DAX).
+Le rapport est `bi/AtlasMaint.pbip` (Direction, Fiabilité, Redondance). Connexion, modèle en étoile et mesures DAX : `bi/README.md`. Postgres doit écouter sur `localhost:5434`, compte `atlas_bi`.
 
 ## Tests
 

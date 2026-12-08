@@ -1,0 +1,26 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: fr-FR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["v_dim_equipment", "v_dim_date", "v_dim_technician", "v_dim_failure_type", "v_dim_redundancy_group", "v_fact_interventions", "v_fact_failures", "v_fact_parts_consumption", "v_fact_degraded_redundancy", "v_fact_overrides"]
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table v_dim_equipment
+ref table v_dim_date
+ref table v_dim_technician
+ref table v_dim_failure_type
+ref table v_dim_redundancy_group
+ref table v_fact_interventions
+ref table v_fact_failures
+ref table v_fact_parts_consumption
+ref table v_fact_degraded_redundancy
+ref table v_fact_overrides
+ref table Mesures
+

@@ -1,0 +1,56 @@
+relationship c04f1c7a-f8d6-5f8f-bcde-ce4144bf66be
+	fromColumn: v_fact_interventions.equipment_id
+	toColumn: v_dim_equipment.equipment_id
+
+relationship f7e78b0d-a0b7-59d6-98dc-92c7aa9df246
+	fromColumn: v_fact_interventions.date_key
+	toColumn: v_dim_date.date_key
+
+relationship 4809e675-876a-517e-b16e-6b1d810ac0c1
+	fromColumn: v_fact_interventions.technician_id
+	toColumn: v_dim_technician.technician_id
+
+relationship b5988e38-6125-536b-abb0-c9304a4af664
+	fromColumn: v_fact_interventions.failure_code_id
+	toColumn: v_dim_failure_type.failure_code_id
+
+relationship c96fc759-f4c9-57dc-8cd1-7e53ea12f40c
+	fromColumn: v_fact_failures.equipment_id
+	toColumn: v_dim_equipment.equipment_id
+
+relationship 7f3bc445-24cc-54ac-9c7d-1aace0e6694b
+	fromColumn: v_fact_failures.date_key
+	toColumn: v_dim_date.date_key
+
+relationship a3984911-5ac2-539d-ab24-3f03eaa1d012
+	fromColumn: v_fact_failures.failure_code_id
+	toColumn: v_dim_failure_type.failure_code_id
+
+relationship 3b38302d-e8f8-5bf7-8705-eb7f4c719614
+	fromColumn: v_fact_parts_consumption.equipment_id
+	toColumn: v_dim_equipment.equipment_id
+
+relationship f7e6bd3b-e8e7-582e-b04d-06edbb216843
+	fromColumn: v_fact_parts_consumption.date_key
+	toColumn: v_dim_date.date_key
+
+relationship 6ffa02b6-a85f-53ea-844f-0518694f5aea
+	fromColumn: v_fact_degraded_redundancy.redundancy_group_id
+	toColumn: v_dim_redundancy_group.redundancy_group_id
+
+relationship fab276f3-4386-5cce-a96e-a815e81b9313
+	fromColumn: v_fact_degraded_redundancy.date_key
+	toColumn: v_dim_date.date_key
+
+relationship aa866f3b-de64-570f-a485-9ff197451651
+	fromColumn: v_fact_overrides.equipment_id
+	toColumn: v_dim_equipment.equipment_id
+
+relationship e1b7b6b7-2969-5aa0-9b5f-1858e7f48e04
+	fromColumn: v_fact_overrides.redundancy_group_id
+	toColumn: v_dim_redundancy_group.redundancy_group_id
+
+relationship 675f6cb8-6283-5e53-8890-0be61f3876f1
+	fromColumn: v_fact_overrides.date_key
+	toColumn: v_dim_date.date_key
+

@@ -83,8 +83,8 @@ Les guides `GUIDE`, `PROC_Cycle`, `ORG`, `GLOSSAIRE` et `REF_Indicateurs` décri
 1. Committer le travail local, seulement si on le demande.
 2. Fusion locale `feat/j4-quality` → `main`, puis push, seulement sur demande.
 3. Remettre l'index du corpus au niveau des guides (retirer les anciennes fiches puis réindexer, ou `down -v`). Sans ça, l'assistant cite encore le texte d'avant la fenêtre d'annulation.
-4. Le fichier Power BI `.pbix` n'est pas dans le dépôt. Vues, rôle `atlas_bi` et DAX : `bi/README.md`.
-5. **Rapport PFA** : pas commencé. Il doit décrire l'application réelle (18 équipements, `qwen2.5:7b`, client Ollama), pas le CDC v6.1 (parc plus large, Ministral, Spring AI).
+4. Le rapport Power BI est versionné : `bi/AtlasMaint.pbip` (pages Direction, Fiabilité, Redondance). Captures : `rapport/captures/`. Connexion : `bi/README.md`.
+5. **Rapport PFA** : `rapport/AtlasMaint_Rapport_PFA_Final_9.docx`. Il décrit l'application livrée (18 équipements, `qwen2.5:7b`, client Ollama), pas le CDC v6.1.
 
 ## Démarrage
 

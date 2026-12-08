@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "AtlasMaint"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "c8a4b89e-6473-5242-9e87-f318179ea206"
+  }
+}
