@@ -14,6 +14,7 @@ from docx.shared import Cm, Inches, Pt, RGBColor
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(__file__).resolve().parent / "Rapport_PFA_AtlasMaint_COMPLET.docx"
 FIG = Path(__file__).resolve().parent / "figures"
+CAPS = Path(__file__).resolve().parent / "captures"
 UML = FIG / "uml"
 PETROLE = RGBColor(0x1D, 0x5C, 0x5A)
 GRAPHITE = RGBColor(0x1E, 0x26, 0x28)
@@ -325,7 +326,7 @@ def build():
         ["O2", "Protéger la continuité (garde-fou)"],
         ["O3", "Accélérer le diagnostic (assistant sourcé)"],
         ["O4", "Mesurer la qualité du RAG (≥ 70 %)"],
-        ["O5", "Fournir des KPI de direction cohérents"],
+        ["O5", "Fournir des KPI de direction cohérents (app + Power BI bi/AtlasMaint.pbip)"],
         ["O6", "Garantir sécurité, audit et IA locale"],
     ])
 
@@ -525,6 +526,10 @@ public static final String UNAVAILABLE = "UNAVAILABLE";
     img(doc, FIG / "dark_07_profil.png", "Figure 18 — Profil : thème sombre persisté sur le compte")
     img(doc, FIG / "dark_09_dashboards.png", "Figure 19 — Tableaux de bord direction (disponibilité 99,8 %, MTBF, MTTR, coûts)")
     img(doc, FIG / "dark_10_continuite.png", "Figure 20 — Continuité : 336,8 h de redondance dégradée, 3 dérogations")
+    P(doc, "Les mêmes vues SQL alimentent le rapport Power BI Desktop versionné sous `bi/AtlasMaint.pbip` (trois pages : Direction, Fiabilité, Redondance), via le compte lecture seule `atlas_bi`.")
+    img(doc, CAPS / "powerbi-direction.png", "Figure 19b — Power BI · Direction (disponibilité, MTBF, MTTR, coût total)")
+    img(doc, CAPS / "powerbi-fiabilite.png", "Figure 19c — Power BI · Fiabilité (pannes, MTBF/MTTR, matrice équipement × mois)")
+    img(doc, CAPS / "powerbi-redondance.png", "Figure 19d — Power BI · Redondance (heures ORANGE/ROUGE, dérogations)")
     img(doc, FIG / "dark_11_audit.png", "Figure 21 — Journal d’audit append-only (WO_*, PLAN_*, GUARD_*)")
     img(doc, FIG / "dark_12_admin.png", "Figure 22 — Administration : comptes et rôles")
     img(doc, FIG / "dark_13_corpus.png", "Figure 23 — Corpus : 29 documents indexés pour l’assistant")
@@ -567,7 +572,7 @@ services:
     H(doc, "CONCLUSION GÉNÉRALE ET PERSPECTIVES", 0)
     P(doc, "AtlasMaint démontre qu’une GMAO de data center peut intégrer, dans un même produit, la discipline des ordres de travail, un **garde-fou de redondance** non négociable, un **assistant documentaire local**, et un **pilotage** aligné sur Power BI. Sur AtlasDC, le système empêche le scénario à éviter — deux arrêts simultanés sous le besoin N — tout en laissant au responsable une dérogation motivée et auditable.")
     P(doc, "Le travail a respecté une trajectoire classique de PFA (cadrage, UML, réalisation itérative, évaluation) sans sacrifier le rendu opérationnel : 44 tests verts, CI, évaluation RAG à 85,7 %, scénario CRAH-12 démontrable.")
-    P(doc, "**Perspectives.** (1) Versionner un `.pbix` ou publier le rapport BI. (2) Étendre le patrimoine multi-sites. (3) Raffiner le RAG (chunking, warmup). (4) Connecteurs DCIM / alarmes. (5) Secrets managés et déploiement serveur avec Ollama dédié.")
+    P(doc, "**Perspectives.** (1) Publier le rapport `bi/AtlasMaint.pbip` avec rafraîchissement planifié. (2) Étendre le patrimoine multi-sites. (3) Raffiner le RAG (chunking, warmup). (4) Connecteurs DCIM / alarmes. (5) Secrets managés et déploiement serveur avec Ollama dédié.")
     page(doc)
 
     H(doc, "RÉFÉRENCES", 0)

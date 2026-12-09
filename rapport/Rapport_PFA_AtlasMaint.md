@@ -265,7 +265,7 @@ Ces modules servent quatre rôles : technicien, responsable maintenance, directi
 | O2 | Protéger la continuité par le garde-fou de redondance |
 | O3 | Accélérer le diagnostic via l’assistant sourcé |
 | O4 | Mesurer la qualité du RAG (objectif ≥ 70 %) |
-| O5 | Fournir des KPI de direction cohérents |
+| O5 | Fournir des KPI de direction cohérents (app + Power BI `bi/AtlasMaint.pbip`) |
 | O6 | Garantir sécurité, audit et IA locale |
 
 ---
@@ -590,6 +590,8 @@ Le streaming SSE permet de changer de page pendant qu’une réponse longue arri
 
 Les quatre pages KPI consomment `GET /api/kpis` sur les mêmes vues que Power BI. Les écarts vs période précédente aident la direction à lire une tendance sans ouvrir un fichier externe. Le journal d’audit conserve forçages, annulations et actions d’administration.
 
+Le rapport Power BI Desktop est versionné sous `bi/AtlasMaint.pbip` (pages Direction, Fiabilité, Redondance). Captures : `rapport/captures/powerbi-direction.png`, `powerbi-fiabilite.png`, `powerbi-redondance.png`.
+
 ### Écarts assumés avec le CDC v6.1
 
 Le cahier des charges imaginait un parc plus large (~80 équipements) et une autre stack IA. La livraison recentre le discours sur **18 équipements**, **5 groupes**, **5 zones**, et le couple **qwen2.5:7b + client HTTP Ollama**. Le rapport Power BI est versionné sous `bi/AtlasMaint.pbip` (pages Direction, Fiabilité, Redondance), branché sur les mêmes vues et le rôle `atlas_bi`. Ces écarts ne diminuent pas la démonstration : ils la rendent exécutable sur un poste étudiant.
@@ -649,7 +651,7 @@ Le travail a respecté une trajectoire classique de PFA (cadrage, conception UML
 
 **Perspectives.** Plusieurs prolongements naturels s’offrent après le PFA :
 
-1. **Industrialisation BI** — versionner un `.pbix` ou migrer vers un rapport publié, avec rafraîchissement planifié.  
+1. **Industrialisation BI** — publier le rapport `bi/AtlasMaint.pbip` avec rafraîchissement planifié.  
 2. **Périmètre patrimoine** — étendre le nombre d’équipements et de sites sans changer le modèle de groupes.  
 3. **RAG** — réduire les écarts restants d’évaluation (formulations du modèle), raffiner le chunking, explorer un modèle plus léger pour le warmup.  
 4. **Intégrations** — connecteurs vers un DCIM ou une GMAO existante, webhooks d’alarmes.  

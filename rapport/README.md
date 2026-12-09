@@ -6,11 +6,12 @@
 
 - Architecture du tableau respectée à la lettre
 - 14 captures **mode sombre** (login → admin / RAG)
+- 3 captures **Power BI** (`rapport/captures/`)
 - Diagrammes UML (UC, activités, classes, séquences)
 - Extraits de code (garde, OT, RAG, KPI, login, routes, Docker)
 - Prose enrichie (pas générique)
 
-L’ancien `Rapport_PFA_AtlasMaint.docx` peut être fermé / ignoré s’il était ouvert pendant la régénération.
+Le livrable Word final est **`AtlasMaint_Rapport_PFA_Final_9.docx`** (avec les pages Power BI intégrées). L’ancien `Rapport_PFA_AtlasMaint.docx` peut être ignoré.
 
 ## Régénérer
 

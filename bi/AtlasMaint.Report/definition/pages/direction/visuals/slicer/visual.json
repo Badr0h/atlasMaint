@@ -23,11 +23,11 @@
                       "Entity": "v_dim_date"
                     }
                   },
-                  "Property": "year_month"
+                  "Property": "date_key"
                 }
               },
-              "queryRef": "v_dim_date.year_month",
-              "nativeQueryRef": "Mois",
+              "queryRef": "v_dim_date.date_key",
+              "nativeQueryRef": "Date",
               "active": true
             }
           ]
@@ -56,81 +56,44 @@
                 "Where": [
                   {
                     "Condition": {
-                      "In": {
-                        "Expressions": [
-                          {
-                            "Column": {
-                              "Expression": {
-                                "SourceRef": {
-                                  "Source": "d"
-                                }
-                              },
-                              "Property": "year_month"
-                            }
+                      "Between": {
+                        "Expression": {
+                          "Column": {
+                            "Expression": {
+                              "SourceRef": {
+                                "Source": "d"
+                              }
+                            },
+                            "Property": "date_key"
                           }
-                        ],
-                        "Values": [
-                          [
-                            {
-                              "Literal": {
-                                "Value": "'2026-05'"
-                              }
-                            }
-                          ],
-                          [
-                            {
-                              "Literal": {
-                                "Value": "'2026-06'"
-                              }
-                            }
-                          ],
-                          [
-                            {
-                              "Literal": {
-                                "Value": "'2026-07'"
-                              }
-                            }
-                          ],
-                          [
-                            {
-                              "Literal": {
-                                "Value": "'2026-08'"
-                              }
-                            }
-                          ],
-                          [
-                            {
-                              "Literal": {
-                                "Value": "'2026-09'"
-                              }
-                            }
-                          ],
-                          [
-                            {
-                              "Literal": {
-                                "Value": "'2026-10'"
-                              }
-                            }
-                          ],
-                          [
-                            {
-                              "Literal": {
-                                "Value": "'2026-11'"
-                              }
-                            }
-                          ],
-                          [
-                            {
-                              "Literal": {
-                                "Value": "'2026-12'"
-                              }
-                            }
-                          ]
-                        ]
+                        },
+                        "LowerBound": {
+                          "Literal": {
+                            "Value": "datetime'2026-07-01T00:00:00'"
+                          }
+                        },
+                        "UpperBound": {
+                          "Literal": {
+                            "Value": "datetime'2026-12-07T00:00:00'"
+                          }
+                        }
                       }
                     }
                   }
                 ]
+              }
+            }
+          }
+        }
+      ],
+      "data": [
+        {
+          "properties": {
+            "mode": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Between'"
+                }
               }
             }
           }

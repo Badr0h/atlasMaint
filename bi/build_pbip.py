@@ -11,7 +11,8 @@ NS = uuid.UUID("a71a5c0e-1b2e-4f3a-9c8d-0e1f2a3b4c5d")
 SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/"
 VISUAL_SCHEMA = SCHEMA + "visualContainer/2.7.0/schema.json"
 
-MONTHS = [f"2026-{m:02d}" for m in range(5, 13)]
+PERIOD_START = "datetime'2026-07-01T00:00:00'"
+PERIOD_END = "datetime'2026-12-07T00:00:00'"
 
 
 def uid(key: str) -> str:
@@ -110,16 +111,15 @@ def period_filter() -> dict:
         "Where": [
             {
                 "Condition": {
-                    "In": {
-                        "Expressions": [
-                            {
-                                "Column": {
-                                    "Expression": {"SourceRef": {"Source": "d"}},
-                                    "Property": "year_month",
-                                }
+                    "Between": {
+                        "Expression": {
+                            "Column": {
+                                "Expression": {"SourceRef": {"Source": "d"}},
+                                "Property": "date_key",
                             }
-                        ],
-                        "Values": [[{"Literal": {"Value": f"'{month}'"}}] for month in MONTHS],
+                        },
+                        "LowerBound": {"Literal": {"Value": PERIOD_START}},
+                        "UpperBound": {"Literal": {"Value": PERIOD_END}},
                     }
                 }
             }
@@ -137,9 +137,12 @@ def slicer(name: str, x: int, y: int) -> dict:
         1000,
         {
             "visualType": "slicer",
-            "query": {"queryState": {"Values": {"projections": [column_field("v_dim_date", "year_month", "Mois")]}}},
+            "query": {"queryState": {"Values": {"projections": [column_field("v_dim_date", "date_key", "Date")]}}},
             "syncGroup": {"groupName": "PeriodeAtlas", "fieldChanges": True, "filterChanges": True},
-            "objects": {"general": [{"properties": {"filter": {"filter": period_filter()}}}]},
+            "objects": {
+                "data": [{"properties": {"mode": lit("'Between'")}}],
+                "general": [{"properties": {"filter": {"filter": period_filter()}}}],
+            },
             "visualContainerObjects": container("Période"),
             "drillFilterOtherVisuals": True,
         },
