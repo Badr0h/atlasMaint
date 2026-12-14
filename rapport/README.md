@@ -2,16 +2,9 @@
 
 ## Fichier à utiliser
 
-**`Rapport_PFA_AtlasMaint_COMPLET.docx`** — version complète (~2,5 Mo) :
+**`AtlasMaint_Rapport_PFA_Final_10.docx`** — livrable Word.
 
-- Architecture du tableau respectée à la lettre
-- 14 captures **mode sombre** (login → admin / RAG)
-- 3 captures **Power BI** (`rapport/captures/`)
-- Diagrammes UML (UC, activités, classes, séquences)
-- Extraits de code (garde, OT, RAG, KPI, login, routes, Docker)
-- Prose enrichie (pas générique)
-
-Le livrable Word final est **`AtlasMaint_Rapport_PFA_Final_9.docx`** (avec les pages Power BI intégrées). L’ancien `Rapport_PFA_AtlasMaint.docx` peut être ignoré.
+Les brouillons précédents (`Final_9`, `COMPLET`, `Rapport_PFA_AtlasMaint.docx` et le PDF) ont été retirés. Le Markdown, les figures et les scripts restent pour régénérer un brouillon ; ils n’écrasent pas `Final_10`.
 
 ## Régénérer
 

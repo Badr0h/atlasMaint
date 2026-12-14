@@ -36,3 +36,4 @@ __pycache__/
 # Local previews
 conception/preview*.png
 source/preview/
+/image.png

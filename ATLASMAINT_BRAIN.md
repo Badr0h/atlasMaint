@@ -25,7 +25,7 @@
 | Dépôt | https://github.com/Badr0h/atlasMaint |
 | Cas d’étude | AtlasDC (`ATLASDC`) — data center Tier III fictif, Casablanca |
 | Données | 100 % fictives / simulées |
-| Rapport PFA | `rapport/Rapport_PFA_AtlasMaint_COMPLET.docx` (+ sources MD/scripts) |
+| Rapport PFA | `rapport/AtlasMaint_Rapport_PFA_Final_10.docx` (+ sources MD/scripts) |
 | Handoff court | `HANDOFF.md` (état git / pièges) |
 | README run | `README.md` |
 
