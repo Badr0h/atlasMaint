@@ -14,6 +14,7 @@ import { fmt, LoadState, MODE_LABELS, Mono, NOTIFICATION_LABELS, PageHeader, Pri
 import { VerdictChip } from '../components/VerdictChip';
 import { AssignDialog, CloseWorkOrderDialog, WorkOrderDrawer } from '../components/WorkOrderDialogs';
 import { c } from '../tokens';
+import { useWorkOrderEvents } from '../realtime/liveWorkOrders';
 import { calendarPeriod, COLORS, comparable, monthRows, points, relative } from './dashboards/shared';
 
 const PRIORITY_RANK: Record<Priority, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
@@ -178,6 +179,11 @@ function ManagerHome() {
   const orders = useLoad((a) => a.workOrders.list());
   const parts = useLoad((a) => a.stock.parts());
   const inbox = useLoad((a) => a.notifications.inbox());
+  useWorkOrderEvents((n) => {
+    orders.reload();
+    inbox.reload();
+    if (n.kind === 'WO_CLOSED') parts.reload();
+  });
 
   const open = (orders.data ?? []).filter(isOpen);
   const queue = open.filter((o) => reasons(o).length > 0).sort(byReason);
@@ -238,6 +244,10 @@ function MonthKpis({ k, queue }: { k: KpiReport; queue: WorkOrder[] }) {
 function TechnicianHome() {
   const orders = useLoad((a) => a.workOrders.list(true));
   const inbox = useLoad((a) => a.notifications.inbox());
+  useWorkOrderEvents(() => {
+    orders.reload();
+    inbox.reload();
+  });
   const open = (orders.data ?? []).filter(isOpen).sort(byUrgency);
   const running = open.filter((o) => o.status === 'IN_PROGRESS').length;
 
@@ -401,13 +411,25 @@ function WorkTable({
                     <Typography variant="caption" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                       {o.title}
                     </Typography>
+                    {o.assignedByName && (
+                      <Typography variant="caption" sx={{ display: 'block', color: c.ink, fontWeight: 600 }}>
+                        Affecté par {o.assignedByName}
+                      </Typography>
+                    )}
                   </TableCell>
                   <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>
                     <PriorityTag priority={o.priority} />
                   </TableCell>
                   <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, whiteSpace: 'nowrap' }}>
                     {showReason ? (
-                      (o.assigneeName ?? <Typography variant="body2" color="text.secondary">Non affecté</Typography>)
+                      <Box>
+                        {o.assigneeName ?? <Typography variant="body2" color="text.secondary">Non affecté</Typography>}
+                        {o.assignedByName && (
+                          <Typography variant="caption" sx={{ display: 'block', fontWeight: 600 }}>
+                            Affecté par {o.assignedByName}
+                          </Typography>
+                        )}
+                      </Box>
                     ) : (
                       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                         <WorkOrderStatusTag status={o.status} />

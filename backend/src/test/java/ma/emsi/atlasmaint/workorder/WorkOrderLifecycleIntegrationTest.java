@@ -87,6 +87,57 @@ class WorkOrderLifecycleIntegrationTest {
                 .andExpect(jsonPath("$.history[0].failureCode").value("CLIM-VENTIL"));
     }
 
+    @Test
+    void assignmentNamesBothPeopleAndCloseReachesTheManager() throws Exception {
+        String manager = login("responsable@atlasmaint.local");
+        String tech = login("technicien@atlasmaint.local");
+        String techs = mvc.perform(get("/api/technicians").header("Authorization", manager))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var matcher = java.util.regex.Pattern
+                .compile("\"id\"\\s*:\\s*(\\d+)\\s*,\\s*\"fullName\"\\s*:\\s*\"Karim Technicien\"")
+                .matcher(techs);
+        assertThat(matcher.find()).isTrue();
+        long techId = Long.parseLong(matcher.group(1));
+        Long equipmentId = equipments.findByCode("CRAH-90").orElseThrow().getId();
+
+        String created = mvc.perform(post("/api/work-orders").header("Authorization", manager)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"equipmentId":%d,"type":"PREVENTIVE","priority":"LOW",
+                                 "title":"Contrôle filtre","requiresOutage":false}
+                                """.formatted(equipmentId)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = Long.parseLong(created.replaceAll("(?s)^\\{\"id\":(\\d+).*", "$1"));
+
+        mvc.perform(post("/api/work-orders/" + id + "/assign").header("Authorization", manager)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assigneeId\":" + techId + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assigneeName").value("Karim Technicien"))
+                .andExpect(jsonPath("$.assignedByName").value("Sara Responsable"));
+
+        mvc.perform(get("/api/notifications").header("Authorization", tech))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].kind").value("WO_ASSIGNED"))
+                .andExpect(jsonPath("$.items[0].message").value(org.hamcrest.Matchers.containsString("Sara Responsable")));
+
+        mvc.perform(post("/api/work-orders/" + id + "/start").header("Authorization", tech)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/work-orders/" + id + "/close").header("Authorization", tech)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"report\":\"Filtre contrôlé, rien à signaler\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.workOrder.assignedByName").value("Sara Responsable"));
+
+        mvc.perform(get("/api/notifications").header("Authorization", manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].kind").value("WO_CLOSED"))
+                .andExpect(jsonPath("$.items[0].message").value(org.hamcrest.Matchers.containsString("Karim Technicien")));
+    }
+
     private String login(String email) throws Exception {
         String json = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"password\":\"AtlasMaint2026!\"}"))

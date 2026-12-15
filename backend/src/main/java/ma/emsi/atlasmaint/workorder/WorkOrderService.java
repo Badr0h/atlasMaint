@@ -204,8 +204,10 @@ public class WorkOrderService {
             throw new BusinessException("REDUNDANCY_WARNING", eval.message(), details);
         }
 
+        UserAccount actor = CurrentUser.get();
         if (w.getAssignee() == null) {
-            w.setAssignee(CurrentUser.get());
+            w.setAssignee(actor);
+            w.setAssignedBy(actor);
             w.setStatus(WorkOrder.Status.ASSIGNED);
         }
         w.setGuardVerdict(eval.verdict().name());
@@ -216,7 +218,10 @@ public class WorkOrderService {
             e.setStatus(Equipment.Status.IN_MAINTENANCE);
         }
         audit.log("WO_STARTED", "WorkOrder", w.getId(), w.getReference() + " verdict " + eval.verdict()
-                + (eval.overrideGranted() ? " (dérogation)" : ""));
+                + (eval.overrideGranted() ? " (dérogation)" : "") + " par " + actor.getFullName());
+        notifyStaff("WO_STARTED",
+                actor.getFullName() + " a démarré " + w.getReference() + " sur " + e.getCode(),
+                w, w.getAssignee() == null ? null : w.getAssignee().getId());
         if (eval.verdict() == Verdict.ORANGE) {
             audit.log("GUARD_WARNING_ACCEPTED", "WorkOrder", w.getId(), eval.message());
         }
@@ -291,8 +296,13 @@ public class WorkOrderService {
         if (w.isRequiresOutage() || (w.getType() == WorkOrder.Type.CORRECTIVE && !e.isAvailable())) {
             e.setStatus(Equipment.Status.OPERATIONAL);
         }
+        UserAccount actor = CurrentUser.get();
         audit.log("WO_CLOSED", "WorkOrder", w.getId(), w.getReference()
-                + (code == null ? "" : " code " + code.getCode()) + " coût " + i.getLaborCost().add(partsCost) + " MAD");
+                + (code == null ? "" : " code " + code.getCode()) + " coût " + i.getLaborCost().add(partsCost)
+                + " MAD, clôturé par " + actor.getFullName());
+        notifyStaff("WO_CLOSED",
+                actor.getFullName() + " a clôturé " + w.getReference() + " sur " + e.getCode(),
+                w, w.getAssignedBy() == null ? null : w.getAssignedBy().getId());
         publishAvailability(e);
         events.publishEvent(new WorkOrderClosed(w.getId()));
         return detail(id);
@@ -311,7 +321,12 @@ public class WorkOrderService {
             w.getEquipment().setStatus(Equipment.Status.OPERATIONAL);
             publishAvailability(w.getEquipment());
         }
-        audit.log("WO_CANCELLED", "WorkOrder", w.getId(), w.getReference() + (reason == null ? "" : " : " + reason));
+        UserAccount actor = CurrentUser.get();
+        audit.log("WO_CANCELLED", "WorkOrder", w.getId(),
+                w.getReference() + " annulé par " + actor.getFullName() + (reason == null || reason.isBlank() ? "" : " : " + reason));
+        notifyStaff("WO_CANCELLED",
+                actor.getFullName() + " a annulé " + w.getReference() + " (" + w.getEquipment().getCode() + ")",
+                w, w.getAssignee() == null ? null : w.getAssignee().getId());
         return WorkOrderDto.of(w);
     }
 
@@ -332,14 +347,26 @@ public class WorkOrderService {
     }
 
     private void doAssign(WorkOrder w, Long assigneeId) {
+        UserAccount actor = CurrentUser.get();
         UserAccount assignee = users.findById(assigneeId)
                 .orElseThrow(() -> NotFoundException.of("Utilisateur", assigneeId));
         w.setAssignee(assignee);
+        w.setAssignedBy(actor);
         w.setStatus(WorkOrder.Status.ASSIGNED);
-        audit.log("WO_ASSIGNED", "WorkOrder", w.getId(), w.getReference() + " -> " + assignee.getEmail());
-        notifications.toUser(assignee.getId(), "WO_ASSIGNED",
-                "OT " + w.getReference() + " vous a été affecté : " + w.getTitle() + " (" + w.getEquipment().getCode() + ")",
-                workOrderLink(w));
+        audit.log("WO_ASSIGNED", "WorkOrder", w.getId(),
+                w.getReference() + " : affecté par " + actor.getFullName() + " à " + assignee.getFullName());
+        if (!assignee.getId().equals(actor.getId())) {
+            notifications.toUser(assignee.getId(), "WO_ASSIGNED",
+                    actor.getFullName() + " vous a affecté " + w.getReference() + " : " + w.getTitle()
+                            + " (" + w.getEquipment().getCode() + ")",
+                    workOrderLink(w));
+        }
+    }
+
+    /** Responsable, administrateur et personne citée, sauf celui qui vient d'agir. */
+    private void notifyStaff(String kind, String message, WorkOrder w, Long alsoUserId) {
+        notifications.toRolesExcept(kind, message, workOrderLink(w), CurrentUser.get().getId(), alsoUserId,
+                NotificationService.MANAGERS, "ADMIN");
     }
 
     public static String workOrderLink(WorkOrder w) {

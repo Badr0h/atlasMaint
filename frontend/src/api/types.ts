@@ -89,6 +89,7 @@ export type WorkOrder = {
   requiresOutage: boolean;
   assigneeId: number | null;
   assigneeName: string | null;
+  assignedByName: string | null;
   planId: number | null;
   plannedStart: string | null;
   plannedEnd: string | null;

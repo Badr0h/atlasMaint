@@ -30,6 +30,7 @@ public final class WorkOrderDtos {
             boolean requiresOutage,
             Long assigneeId,
             String assigneeName,
+            String assignedByName,
             Long planId,
             Instant plannedStart,
             Instant plannedEnd,
@@ -48,6 +49,7 @@ public final class WorkOrderDtos {
                     w.isRequiresOutage(),
                     w.getAssignee() == null ? null : w.getAssignee().getId(),
                     w.getAssignee() == null ? null : w.getAssignee().getFullName(),
+                    w.getAssignedBy() == null ? null : w.getAssignedBy().getFullName(),
                     w.getPlan() == null ? null : w.getPlan().getId(),
                     w.getPlannedStart(), w.getPlannedEnd(), w.getGuardVerdict(),
                     w.getCreatedAt(), w.getStartedAt(), w.getClosedAt());

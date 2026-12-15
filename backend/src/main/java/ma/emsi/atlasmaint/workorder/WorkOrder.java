@@ -63,6 +63,10 @@ public class WorkOrder {
     private UserAccount assignee;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_by_id")
+    private UserAccount assignedBy;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_id")
     private UserAccount createdBy;
 
@@ -107,6 +111,8 @@ public class WorkOrder {
     public void setRequiresOutage(boolean requiresOutage) { this.requiresOutage = requiresOutage; }
     public UserAccount getAssignee() { return assignee; }
     public void setAssignee(UserAccount assignee) { this.assignee = assignee; }
+    public UserAccount getAssignedBy() { return assignedBy; }
+    public void setAssignedBy(UserAccount assignedBy) { this.assignedBy = assignedBy; }
     public UserAccount getCreatedBy() { return createdBy; }
     public void setCreatedBy(UserAccount createdBy) { this.createdBy = createdBy; }
     public MaintenancePlan getPlan() { return plan; }

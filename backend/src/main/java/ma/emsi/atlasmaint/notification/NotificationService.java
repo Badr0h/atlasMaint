@@ -1,6 +1,7 @@
 package ma.emsi.atlasmaint.notification;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import ma.emsi.atlasmaint.common.NotFoundException;
 import ma.emsi.atlasmaint.realtime.SseHub;
@@ -59,6 +60,24 @@ public class NotificationService {
     public void toRole(String roleCode, String kind, String message, String link) {
         for (UserAccount u : users.findActiveByRole(roleCode)) {
             push(repository.save(new Notification(u.getId(), roleCode, kind, message, link)));
+        }
+    }
+
+    /** Membres actifs des rôles, plus un utilisateur précis, sans doublon et sans l'acteur. */
+    @Transactional
+    public void toRolesExcept(String kind, String message, String link, Long exceptUserId, Long alsoUserId, String... roleCodes) {
+        LinkedHashSet<Long> ids = new LinkedHashSet<>();
+        for (String role : roleCodes) {
+            for (UserAccount u : users.findActiveByRole(role)) {
+                ids.add(u.getId());
+            }
+        }
+        if (alsoUserId != null) {
+            ids.add(alsoUserId);
+        }
+        ids.remove(exceptUserId);
+        for (Long id : ids) {
+            push(repository.save(new Notification(id, null, kind, message, link)));
         }
     }
 

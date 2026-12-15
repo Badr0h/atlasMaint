@@ -13,10 +13,10 @@ public final class WorkOrderRepositories {
     }
 
     public interface WorkOrderRepository extends JpaRepository<WorkOrder, Long> {
-        @EntityGraph(attributePaths = {"equipment", "equipment.redundancyGroup", "assignee"})
+        @EntityGraph(attributePaths = {"equipment", "equipment.redundancyGroup", "assignee", "assignedBy"})
         List<WorkOrder> findAllByOrderByCreatedAtDesc();
 
-        @EntityGraph(attributePaths = {"equipment", "equipment.redundancyGroup", "assignee"})
+        @EntityGraph(attributePaths = {"equipment", "equipment.redundancyGroup", "assignee", "assignedBy"})
         List<WorkOrder> findByEquipmentIdOrderByCreatedAtDesc(Long equipmentId);
 
         @Query("""

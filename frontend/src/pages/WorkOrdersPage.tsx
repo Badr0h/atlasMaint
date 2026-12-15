@@ -35,6 +35,7 @@ import {
   WorkOrderStatusTag,
 } from '../components/ui';
 import { VerdictChip } from '../components/VerdictChip';
+import { useWorkOrderEvents } from '../realtime/liveWorkOrders';
 import {
   AssignDialog,
   CancelWorkOrderDialog,
@@ -57,6 +58,7 @@ export function WorkOrdersPage() {
   const [view, setView] = useState<'list' | 'board'>('list');
   const [query, setQuery] = useState('');
   const orders = useLoad((a) => a.workOrders.list(mine), [mine]);
+  useWorkOrderEvents(() => orders.reload());
   const [flash, setFlash] = useState<Flash | null>(null);
   const [creating, setCreating] = useState(false);
   const [starting, setStarting] = useState<WorkOrder | null>(null);
@@ -203,7 +205,14 @@ export function WorkOrdersPage() {
                 <TableCell>
                   <WorkOrderStatusTag status={wo.status} />
                 </TableCell>
-                <TableCell>{wo.assigneeName ?? '—'}</TableCell>
+                <TableCell>
+                  <Typography variant="body2">{wo.assigneeName ?? '—'}</Typography>
+                  {wo.assignedByName && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      Affecté par {wo.assignedByName}
+                    </Typography>
+                  )}
+                </TableCell>
                 <TableCell>{wo.guardVerdict ? <VerdictChip verdict={wo.guardVerdict} /> : '—'}</TableCell>
                 <TableCell align="right" onClick={(e) => e.stopPropagation()} sx={{ whiteSpace: 'nowrap' }}>
                   {canManage && (wo.status === 'CREATED' || wo.status === 'ASSIGNED') && (
@@ -344,6 +353,11 @@ function StatusBoard({
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                     {wo.title}
                   </Typography>
+                  {wo.assignedByName && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      Affecté par {wo.assignedByName}
+                    </Typography>
+                  )}
                   <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 1 }} onClick={(e) => e.stopPropagation()}>
                     <PriorityTag priority={wo.priority} />
                     {wo.guardVerdict && <VerdictChip verdict={wo.guardVerdict} />}

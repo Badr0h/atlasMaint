@@ -296,6 +296,9 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   GUARD_ROUGE: 'Dérogation garde-fou',
   PLANNING_CONFLICT: 'Conflit de planning',
   WO_ASSIGNED: 'OT assigné',
+  WO_STARTED: 'OT démarré',
+  WO_CLOSED: 'OT clôturé',
+  WO_CANCELLED: 'OT annulé',
   STOCK_LOW: 'Stock bas',
   PREVENTIVE_DUE: 'Préventif échu',
 };

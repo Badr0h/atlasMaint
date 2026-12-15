@@ -395,6 +395,7 @@ export function WorkOrderDrawer({ workOrderId, onClose }: { workOrderId: number 
               <Info label="Type" value={TYPE_LABELS[wo.type]} />
               <Info label="Arrêt requis" value={wo.requiresOutage ? 'Oui' : 'Non'} />
               <Info label="Technicien" value={wo.assigneeName ?? '—'} />
+              <Info label="Affecté par" value={wo.assignedByName ?? '—'} />
               <Info label="Créé" value={fmt.dateTime(wo.createdAt)} />
               <Info label="Démarré" value={fmt.dateTime(wo.startedAt)} />
               <Info label="Clôturé" value={fmt.dateTime(wo.closedAt)} />
