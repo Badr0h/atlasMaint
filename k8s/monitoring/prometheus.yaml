@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    rule_files:
+      - /etc/prometheus/alerts.yml
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets: ["alertmanager:9093"]
+    scrape_configs:
+      - job_name: prometheus
+        static_configs:
+          - targets: ["localhost:9090"]
+      - job_name: atlasmaint-api
+        metrics_path: /actuator/prometheus
+        static_configs:
+          - targets:
+              - api.atlasmaint-dev.svc:8080
+              - api.atlasmaint-recette.svc:8080
+              - api.atlasmaint-prod.svc:8080
+            labels:
+              app: atlasmaint-api
+  alerts.yml: |
+    groups:
+      - name: atlasmaint
+        rules:
+          - alert: ApiDown
+            expr: up{job="atlasmaint-api"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "API AtlasMaint indisponible ({{ $labels.instance }})"
+          - alert: HighErrorRate
+            expr: |
+              sum by (instance) (rate(http_server_requests_seconds_count{job="atlasmaint-api",status=~"5.."}[5m]))
+              /
+              sum by (instance) (rate(http_server_requests_seconds_count{job="atlasmaint-api"}[5m]))
+              > 0.05
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Taux d'erreurs 5xx > 5% ({{ $labels.instance }})"
+          - alert: HighLatency
+            expr: |
+              (
+                histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_seconds_bucket{job="atlasmaint-api"}[5m])))
+                > 0.3
+              )
+              or
+              (
+                sum by (instance) (rate(http_server_requests_seconds_sum{job="atlasmaint-api"}[5m]))
+                /
+                sum by (instance) (rate(http_server_requests_seconds_count{job="atlasmaint-api"}[5m]))
+                > 0.3
+              )
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Latence p95 > 300 ms ({{ $labels.instance }})"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v2.55.1
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.retention.time=6h
+          ports:
+            - containerPort: 9090
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 384Mi
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: monitoring
+spec:
+  selector:
+    app: prometheus
+  ports:
+    - port: 9090
+      targetPort: 9090

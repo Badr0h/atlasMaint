@@ -37,3 +37,20 @@ __pycache__/
 conception/preview*.png
 source/preview/
 /image.png
+
+# DevOps / IaC
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+kubeconfig
+kubeconfig.*
+.kube/
+infra/secrets/
+k8s/**/secret.generated.yaml
+k8s/**/tls.crt
+k8s/**/tls.key
+monitoring/data/

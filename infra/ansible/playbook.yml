@@ -1,0 +1,47 @@
+---
+- name: Configurer le cluster AtlasMaint de façon idempotente
+  hosts: local
+  gather_facts: false
+  vars:
+    kube_context: "k3d-atlasmaint"
+  tasks:
+    - name: Vérifier que kubectl répond
+      ansible.builtin.command: kubectl --context {{ kube_context }} get nodes
+      register: nodes
+      changed_when: false
+
+    - name: Attendre que les nœuds soient Ready
+      ansible.builtin.command: kubectl --context {{ kube_context }} wait --for=condition=Ready node --all --timeout=180s
+      changed_when: false
+
+    - name: Vérifier metrics-server (HPA)
+      ansible.builtin.command: kubectl --context {{ kube_context }} -n kube-system get deploy metrics-server
+      register: metrics
+      failed_when: false
+      changed_when: false
+
+    - name: Installer metrics-server si absent
+      ansible.builtin.command: >
+        kubectl --context {{ kube_context }} apply -f
+        https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+      when: metrics.rc != 0
+
+    - name: Vérifier Traefik (Ingress)
+      ansible.builtin.command: kubectl --context {{ kube_context }} -n kube-system get svc traefik
+      register: traefik
+      failed_when: traefik.rc != 0
+      changed_when: false
+
+    - name: Créer le namespace monitoring s'il n'existe pas
+      ansible.builtin.command: kubectl --context {{ kube_context }} get ns monitoring
+      register: monitoring_ns
+      failed_when: false
+      changed_when: false
+
+    - name: Namespace monitoring
+      ansible.builtin.command: kubectl --context {{ kube_context }} create namespace monitoring
+      when: monitoring_ns.rc != 0
+
+    - name: Afficher l'état du cluster
+      ansible.builtin.debug:
+        msg: "{{ nodes.stdout_lines }}"

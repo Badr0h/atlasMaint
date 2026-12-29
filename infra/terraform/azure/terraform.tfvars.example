@@ -1,0 +1,3 @@
+location    = "francecentral"
+prefix      = "atlasmaint"
+environment = "recette"

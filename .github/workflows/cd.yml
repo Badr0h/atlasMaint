@@ -1,0 +1,80 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [recette, main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environnement cible
+        required: true
+        default: recette
+        type: choice
+        options: [recette, prod]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  recette:
+    if: >
+      github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'recette' ||
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'recette'
+    runs-on: ubuntu-latest
+    environment: recette
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy recette
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          if [ -z "$KUBE_CONFIG" ]; then
+            echo "Pas de kubeconfig cloud : images publiées, déploiement via scripts/platform-up.ps1."
+            exit 0
+          fi
+          mkdir -p "$HOME/.kube"
+          echo "$KUBE_CONFIG" | base64 -d > "$HOME/.kube/config"
+          kubectl apply -k k8s/overlays/recette
+          kubectl -n atlasmaint-recette rollout status deployment/api --timeout=300s
+
+  production:
+    if: >
+      github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'prod' ||
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy production
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          if [ -z "$KUBE_CONFIG" ]; then
+            echo "Pas de kubeconfig cloud : validation manuelle GitHub Environment, déploiement local scripts/deploy.ps1 -Environment prod."
+            exit 0
+          fi
+          mkdir -p "$HOME/.kube"
+          echo "$KUBE_CONFIG" | base64 -d > "$HOME/.kube/config"
+          kubectl apply -k k8s/overlays/prod
+          kubectl -n atlasmaint-prod rollout status deployment/api --timeout=300s
+
+  rollback:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Rollback production
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          if [ -z "$KUBE_CONFIG" ]; then
+            echo "Rollback local : scripts/rollback.ps1 -Environment prod"
+            exit 0
+          fi
+          mkdir -p "$HOME/.kube"
+          echo "$KUBE_CONFIG" | base64 -d > "$HOME/.kube/config"
+          kubectl -n atlasmaint-prod rollout undo deployment/api
+          kubectl -n atlasmaint-prod rollout undo deployment/frontend

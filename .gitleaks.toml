@@ -1,0 +1,17 @@
+title = "AtlasMaint"
+
+[allowlist]
+description = "Secrets de démonstration locale documentés dans le README"
+paths = [
+  '''backend/src/main/resources/application.yml''',
+  '''backend/src/test/resources/application-test.yml''',
+  '''docker-compose.yml''',
+  '''.env.example''',
+  '''README.md''',
+]
+regexes = [
+  '''atlasmaint-dev-secret-change-me-32chars-min''',
+  '''AtlasMaint2026!''',
+  '''test-secret-key-at-least-32-characters-long''',
+  '''change-me-to-a-long-random-secret-at-least-32-chars''',
+]

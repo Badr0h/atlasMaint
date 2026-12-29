@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: atlasmaint-prod
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - nodeport.yaml
+  - ../../base
+patches:
+  - target:
+      kind: Ingress
+      name: atlasmaint
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: prod.atlasmaint.local
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: prod.atlasmaint.local
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: api
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2
+images:
+  - name: atlasmaint-api:local
+    newName: atlasmaint-api
+    newTag: local
+  - name: atlasmaint-frontend:local
+    newName: atlasmaint-frontend
+    newTag: local
