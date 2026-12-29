@@ -11,7 +11,7 @@ spec:
   maxReplicas: 2
   behavior:
     scaleUp:
-      stabilizationWindowSeconds: 180
+      stabilizationWindowSeconds: 420
       policies:
         - type: Pods
           value: 1
