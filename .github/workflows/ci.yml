@@ -106,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Trivy filesystem
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -145,14 +145,14 @@ jobs:
             ghcr.io/badr0h/atlasmaint-frontend:${{ github.ref_name }}
           load: ${{ github.event_name != 'push' }}
       - name: Scan image API
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/badr0h/atlasmaint-api:${{ github.sha }}
           severity: CRITICAL
           exit-code: "1"
           ignore-unfixed: true
       - name: Scan image frontend
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/badr0h/atlasmaint-frontend:${{ github.sha }}
           severity: CRITICAL
