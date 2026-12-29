@@ -45,25 +45,28 @@ jobs:
           restore-keys: |
             nvd-${{ runner.os }}-
       - name: OWASP Dependency-Check
+        id: odc
         timeout-minutes: 12
+        continue-on-error: true
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           extra=""
           if [ -n "$NVD_API_KEY" ]; then extra="-DnvdApiKey=$NVD_API_KEY"; fi
-          set +e
           mvn -B -DskipTests org.owasp:dependency-check-maven:12.1.8:check \
             -DfailBuildOnCVSS=9 -Dformat=HTML \
             -DdataDirectory="$HOME/.owasp/dependency-check-data" \
             -DnvdMaxRetryCount=5 $extra | tee /tmp/odc.log
-          code=${PIPESTATUS[0]}
-          set -e
-          if [ "$code" -eq 0 ]; then exit 0; fi
-          if grep -q "identified with vulnerabilities that have a CVSS score" /tmp/odc.log; then
-            exit "$code"
+      - name: Gate CVSS Dependency-Check
+        if: always()
+        run: |
+          if [ -f /tmp/odc.log ] && grep -q "identified with vulnerabilities that have a CVSS score" /tmp/odc.log; then
+            echo "Dependency-Check a trouvé une vulnérabilité CVSS >= 9"
+            exit 1
           fi
-          echo "Dependency-Check NVD indisponible. Le job dependency-scan Trivy CRITICAL reste bloquant."
-          exit 0
+          if [ "${{ steps.odc.outcome }}" != "success" ]; then
+            echo "Dependency-Check NVD indisponible. Le job dependency-scan Trivy CRITICAL reste bloquant."
+          fi
       - name: Rapport JaCoCo
         uses: actions/upload-artifact@v4
         with:
