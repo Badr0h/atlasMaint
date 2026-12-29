@@ -37,8 +37,28 @@ jobs:
           cache: maven
       - name: Tests et couverture
         run: mvn -B verify
+      - name: Cache NVD Dependency-Check
+        uses: actions/cache@v4
+        with:
+          path: ~/.owasp/dependency-check-data
+          key: nvd-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            nvd-${{ runner.os }}-
       - name: OWASP Dependency-Check
-        run: mvn -B -DskipTests org.owasp:dependency-check-maven:12.1.8:check -DfailBuildOnCVSS=9 -Dformat=HTML
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          extra=""
+          if [ -n "$NVD_API_KEY" ]; then extra="-DnvdApiKey=$NVD_API_KEY"; fi
+          for i in 1 2 3; do
+            mvn -B -DskipTests org.owasp:dependency-check-maven:12.1.8:check \
+              -DfailBuildOnCVSS=9 -Dformat=HTML \
+              -DdataDirectory="$HOME/.owasp/dependency-check-data" \
+              -DnvdMaxRetryCount=15 $extra && exit 0
+            echo "NVD indisponible, nouvel essai $i/3"
+            sleep 40
+          done
+          exit 1
       - name: Rapport JaCoCo
         uses: actions/upload-artifact@v4
         with:
