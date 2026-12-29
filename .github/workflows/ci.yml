@@ -89,12 +89,14 @@ jobs:
         working-directory: backend
         run: mvn -B verify
       - name: SonarCloud
-        if: ${{ secrets.SONAR_TOKEN != '' }}
+        if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@v4
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       - name: Quality gate locale (équivalent Sonar)
-        if: ${{ secrets.SONAR_TOKEN == '' }}
+        if: env.SONAR_TOKEN == ''
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           test -f backend/target/site/jacoco/jacoco.xml
           echo "JaCoCo XML présent, lint et build frontend déjà validés."
