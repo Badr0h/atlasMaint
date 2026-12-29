@@ -31,7 +31,7 @@ GitHub Actions plutôt que Jenkins : déjà présent sur le dépôt. Loki plutô
 
 ## 4. Preuves
 
-1. `mvn -B verify` : 47 tests, 0 échec ; lint/build frontend OK
+1. `mvn -B verify` : 47 tests, 0 échec ; lint/build frontend OK ; CI GitHub verte sur `main` / `develop` / `recette` (run 52622759159)
 2. Compose : `http://localhost:3080` (port 3000 réservé par Windows sur cette machine), login technicien OK, `/api/health` et `/actuator/prometheus` 200
 3. Kubernetes : login recette `http://localhost:30081` et prod `http://localhost:30082` OK
 4. Rollback recette : `scripts/rollback.ps1 -Environment recette` puis login 200
@@ -40,7 +40,7 @@ GitHub Actions plutôt que Jenkins : déjà présent sur le dépôt. Loki plutô
 
 ## 4.1 Preuves attendues en soutenance
 
-1. Pipeline GitHub vert
+1. Pipeline GitHub vert : https://github.com/Badr0h/atlasMaint/actions/runs/52622759159
 2. `./scripts/platform-up.ps1` puis accès recette et prod
 3. Rollback d'un déploiement
 4. Grafana + déclenchement d'au moins 3 alertes
