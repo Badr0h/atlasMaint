@@ -8,7 +8,10 @@ ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginx/nginx-unprivileged:1.30.7-alpine
+USER root
+RUN ok=0; for i in 1 2 3 4 5; do apk upgrade --no-cache && ok=1 && break; sleep 5; done; test "$ok" = 1
+USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
