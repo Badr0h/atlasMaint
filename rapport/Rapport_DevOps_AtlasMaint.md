@@ -31,7 +31,7 @@ GitHub Actions plutôt que Jenkins : déjà présent sur le dépôt. Loki plutô
 
 ## 4. Preuves
 
-1. `mvn -B verify` : 47 tests, 0 échec, JaCoCo ≥ 40 % ; lint/build frontend OK ; CI GitHub verte sur `main` / `develop` / `recette` (run 52668346886, jobs SAST CodeQL inclus)
+1. `mvn -B verify` : 47 tests, 0 échec, JaCoCo ≥ 40 % ; lint/build frontend OK ; CI GitHub verte sur `main` / `develop` / `recette` (run 52670678398, jobs SAST CodeQL inclus)
 2. Compose : `http://localhost:3000`, login technicien OK, `/api/health` 200
 3. Kubernetes : login recette `http://localhost:30081` et prod `http://localhost:30082` OK ; TLS Ingress recette/prod 200
 4. Recréation : `scripts/platform-down.ps1` puis `scripts/platform-up.ps1` ; Grafana `http://localhost:9100`, Mailpit `http://localhost:9101`
@@ -42,7 +42,7 @@ GitHub Actions plutôt que Jenkins : déjà présent sur le dépôt. Loki plutô
 
 ## 4.1 Preuves attendues en soutenance
 
-1. Pipeline GitHub vert : https://github.com/Badr0h/atlasMaint/actions/runs/52668346886
+1. Pipeline GitHub vert : https://github.com/Badr0h/atlasMaint/actions/runs/52670678398
 2. `./scripts/platform-up.ps1` puis accès recette et prod
 3. Rollback d'un déploiement
 4. Grafana + déclenchement d'au moins 3 alertes

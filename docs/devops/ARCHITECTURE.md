@@ -33,3 +33,5 @@ JWT et mots de passe Postgres sont des Secrets Kubernetes générés par `platfo
 ## Réseau
 
 NetworkPolicies : frontend → API → Postgres. Prometheus du namespace `monitoring` peut scraper `/actuator/prometheus`.
+
+Ingress applicatif et monitoring exposent HTTP `:9080` et HTTPS `:9443` avec les secrets TLS `atlasmaint-tls`.

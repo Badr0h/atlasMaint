@@ -42,7 +42,7 @@ Accès :
 | Grafana | http://localhost:9100 ou Ingress `grafana.atlasmaint.local` |
 | Mailpit | http://localhost:9101 ou Ingress `mailpit.atlasmaint.local` |
 
-Si `kubectl` ne joint pas `127.0.0.1`, `scripts/kube-context.ps1` bascule l'API k3d vers une adresse hôte joignable. Sur cette machine, WSL relaie parfois `127.0.0.1:9346`.
+Si `kubectl` ne joint pas `127.0.0.1`, `scripts/kube-context.ps1` bascule l'API k3d vers une adresse hôte joignable. Le port API k3d change après chaque recreate ; le script le relit dans le kubeconfig.
 
 Destruction complète de la plateforme (Compose non touché) :
 

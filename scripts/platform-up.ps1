@@ -74,8 +74,6 @@ if (-not $monitoringNs) { kubectl --context k3d-atlasmaint create namespace moni
 Write-Host "== Images =="
 docker build -t atlasmaint-api:local ./backend
 docker build -t atlasmaint-frontend:local ./frontend
-docker tag atlasmaint-api:local atlasmaint-api:local
-docker tag atlasmaint-frontend:local atlasmaint-frontend:local
 docker pull pgvector/pgvector:pg17
 docker pull grafana/grafana:11.3.1
 docker pull axllent/mailpit:v1.21.8
@@ -84,8 +82,6 @@ docker pull prom/alertmanager:v0.27.0
 docker pull grafana/loki:3.2.1
 docker pull grafana/promtail:3.2.1
 $images = @(
-  "atlasmaint-api:local",
-  "atlasmaint-frontend:local",
   "atlasmaint-api:local",
   "atlasmaint-frontend:local",
   "pgvector/pgvector:pg17",
@@ -133,11 +129,16 @@ if (-not (Test-Path $openssl)) { $openssl = "openssl" }
 foreach ($pair in @(
     @{ ns = "atlasmaint-dev"; host = "dev.atlasmaint.local" },
     @{ ns = "atlasmaint-recette"; host = "recette.atlasmaint.local" },
-    @{ ns = "atlasmaint-prod"; host = "prod.atlasmaint.local" }
+    @{ ns = "atlasmaint-prod"; host = "prod.atlasmaint.local" },
+    @{ ns = "monitoring"; host = "grafana.atlasmaint.local" }
   )) {
   $crt = Join-Path $tlsDir "$($pair.ns).crt"
   $key = Join-Path $tlsDir "$($pair.ns).key"
-  & $openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout $key -out $crt -subj "/CN=$($pair.host)" | Out-Null
+  $san = "DNS:$($pair.host)"
+  if ($pair.ns -eq "monitoring") {
+    $san = "DNS:grafana.atlasmaint.local,DNS:mailpit.atlasmaint.local,DNS:prometheus.atlasmaint.local"
+  }
+  & $openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout $key -out $crt -subj "/CN=$($pair.host)" -addext "subjectAltName=$san" | Out-Null
   kubectl --context k3d-atlasmaint -n $pair.ns create secret tls atlasmaint-tls --cert=$crt --key=$key --dry-run=client -o yaml | kubectl apply -f -
 }
 
