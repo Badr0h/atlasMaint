@@ -127,7 +127,33 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           test -f backend/target/site/jacoco/jacoco.xml
-          echo "JaCoCo XML présent, lint et build frontend déjà validés."
+          echo "JaCoCo XML présent, couverture minimale 40 %, lint et build frontend déjà validés."
+
+  sast:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+      - name: Build Java
+        if: matrix.language == 'java-kotlin'
+        run: mvn -B -f backend/pom.xml -DskipTests package
+      - name: Build frontend
+        if: matrix.language == 'javascript-typescript'
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - uses: github/codeql-action/analyze@v3
 
   dependency-scan:
     runs-on: ubuntu-latest

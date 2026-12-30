@@ -1,2 +1,2 @@
-# Utilisé uniquement pour le bootstrap initial si LocalStack n'est pas encore prêt.
+# Utilisé uniquement pour le bootstrap initial si MinIO n'est pas encore prêt.
 # terraform init -backend=false

@@ -5,6 +5,8 @@
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "kube-context.ps1")
+Set-AtlasMaintKubeContext
 $ns = "atlasmaint-$Environment"
 $ctx = "k3d-atlasmaint"
 kubectl --context=$ctx -n $ns rollout undo "deployment/$Deployment"

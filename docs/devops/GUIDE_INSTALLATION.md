@@ -25,7 +25,7 @@ docker compose up -d --build
 
 Cette commande :
 
-1. démarre LocalStack S3 (état Terraform distant verrouillé)
+1. démarre MinIO S3 (état Terraform distant verrouillé et persistant)
 2. applique Terraform (réseau Docker + cluster k3d)
 3. vérifie la configuration Ansible
 4. construit les images, crée secrets/TLS, déploie dev / recette / prod
@@ -39,8 +39,10 @@ Accès :
 | Recette | http://localhost:30081 |
 | Prod | http://localhost:30082 |
 | Ingress | http://localhost:9080 avec Host `recette.atlasmaint.local` |
-| Grafana | http://localhost:9100 (après recreate) ou Ingress `grafana.atlasmaint.local` |
-| Mailpit | http://localhost:9101 (après recreate) ou Ingress `mailpit.atlasmaint.local` |
+| Grafana | http://localhost:9100 ou Ingress `grafana.atlasmaint.local` |
+| Mailpit | http://localhost:9101 ou Ingress `mailpit.atlasmaint.local` |
+
+Si `kubectl` ne joint pas `127.0.0.1`, `scripts/kube-context.ps1` bascule l'API k3d vers une adresse hôte joignable. Sur cette machine, WSL relaie parfois `127.0.0.1:9346`.
 
 Destruction complète de la plateforme (Compose non touché) :
 

@@ -10,5 +10,6 @@ if (Test-Path ".terraform") {
 }
 Pop-Location
 
-docker rm -f atlasmaint-tfstate 2>$null | Out-Null
+k3d cluster delete atlasmaint 2>$null | Out-Null
+docker network rm atlasmaint-net 2>$null | Out-Null
 Write-Host "Environnement Kubernetes / IaC détruit. La stack Compose n'a pas été touchée."

@@ -5,7 +5,7 @@ flowchart LR
   dev[Developpeur] --> git[GitHub]
   git --> ci[GitHub_Actions_CI]
   ci --> ghcr[GHCR]
-  ci --> scans[Gitleaks_Trivy_JaCoCo]
+  ci --> scans[Gitleaks_CodeQL_Trivy_JaCoCo]
   ghcr --> recette[Namespace_recette]
   recette --> prod[Namespace_prod_validation]
   tf[Terraform] --> k3d[Cluster_k3d_ou_AKS]

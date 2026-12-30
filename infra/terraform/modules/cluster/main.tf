@@ -18,9 +18,8 @@ resource "terraform_data" "k3d_cluster" {
         k3d cluster create ${var.cluster_name} --network ${var.network} --servers 1 --agents 1 --port "9080:80@loadbalancer" --port "9443:443@loadbalancer" --port "30080:30080@server:0" --port "30081:30081@server:0" --port "30082:30082@server:0" --port "9100:30090@server:0" --port "9101:30091@server:0" --wait
       }
       k3d kubeconfig merge ${var.cluster_name} --kubeconfig-merge-default --kubeconfig-switch-context
-      $server = kubectl config view --minify --context k3d-${var.cluster_name} -o jsonpath="{.clusters[0].cluster.server}"
-      $server = $server -replace "host.docker.internal", "127.0.0.1"
-      kubectl config set-cluster k3d-${var.cluster_name} --server=$server
+      . "${abspath(path.root)}/../../../scripts/kube-context.ps1"
+      Set-AtlasMaintKubeContext -Context "k3d-${var.cluster_name}"
       kubectl --context k3d-${var.cluster_name} wait --for=condition=Ready node --all --timeout=180s
     EOT
   }

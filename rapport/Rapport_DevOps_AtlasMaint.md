@@ -14,16 +14,16 @@ Industrialiser AtlasMaint (GMAO data center déjà livrée) : CI/CD, IaC, Kubern
 |----------|-------------|
 | CI-01 | Workflow `CI` sur push et pull request |
 | CI-02 | `mvn verify` + JaCoCo, lint/build frontend |
-| CI-03 | SonarCloud si `SONAR_TOKEN`, sinon quality gate JaCoCo |
+| CI-03 | SonarCloud si `SONAR_TOKEN`, sinon quality gate JaCoCo (seuil 40 %) |
 | CI-04 | Images GHCR versionnées (`sha`, branche) |
 | CD-01 | Recette auto, production via Environment GitHub `production` |
 | CD-02 | `scripts/rollback.ps1` (`kubectl rollout undo`) |
-| IaC-01/02 | Terraform : réseau, cluster, stockage S3 LocalStack ; module Azure AKS |
+| IaC-01/02 | Terraform : réseau, cluster, stockage S3 MinIO ; module Azure AKS |
 | IaC-03 | Playbook Ansible idempotent |
-| IaC-04/05 | Modules réutilisables, backend S3 LocalStack verrouillé |
+| IaC-04/05 | Modules réutilisables, backend S3 MinIO verrouillé |
 | Cloud | Kubernetes k3d (démo) + Terraform AKS |
 | Monitoring | Prometheus, Grafana, Loki, Alertmanager, 3 alertes |
-| Sécurité | Gitleaks, Trivy, secrets K8s, non-root, RBAC, NetworkPolicies, TLS |
+| Sécurité | Gitleaks, CodeQL SAST, Trivy, secrets K8s, non-root, RBAC, NetworkPolicies, TLS |
 
 ## 3. Choix techniques
 
@@ -31,12 +31,14 @@ GitHub Actions plutôt que Jenkins : déjà présent sur le dépôt. Loki plutô
 
 ## 4. Preuves
 
-1. `mvn -B verify` : 47 tests, 0 échec ; lint/build frontend OK ; CI GitHub verte sur `main` / `develop` / `recette` (run 52622759159)
-2. Compose : `http://localhost:3080` (port 3000 réservé par Windows sur cette machine), login technicien OK, `/api/health` et `/actuator/prometheus` 200
-3. Kubernetes : login recette `http://localhost:30081` et prod `http://localhost:30082` OK
-4. Rollback recette : `scripts/rollback.ps1 -Environment recette` puis login 200
-5. Alertes firing + e-mails Mailpit : `ApiDown`, `HighErrorRate`, `HighLatency`
-6. Module Azure AKS livré ; `terraform plan` exige `az login` (aucun compte Azure authentifié sur ce PC)
+1. `mvn -B verify` : 47 tests, 0 échec, JaCoCo ≥ 40 % ; lint/build frontend OK ; CI GitHub verte sur `main` / `develop` / `recette` (run 52626647052)
+2. Compose : `http://localhost:3000`, login technicien OK, `/api/health` 200
+3. Kubernetes : login recette `http://localhost:30081` et prod `http://localhost:30082` OK ; TLS Ingress recette/prod 200
+4. Recréation : `scripts/platform-down.ps1` puis `scripts/platform-up.ps1` ; Grafana `http://localhost:9100`, Mailpit `http://localhost:9101`
+5. Rollback recette en 102 s puis login 200
+6. Alertes firing + e-mails Mailpit : `ApiDown`, `HighErrorRate`, `HighLatency`
+7. Loki : labels namespace `atlasmaint-dev|recette|prod` après recreate
+8. Module Azure AKS livré ; `terraform plan` exige `az login` (aucun compte Azure authentifié sur ce PC)
 
 ## 4.1 Preuves attendues en soutenance
 

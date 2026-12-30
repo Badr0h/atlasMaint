@@ -20,41 +20,44 @@ function Wait-Http($url, $seconds = 120) {
 
 Refresh-Path
 
-Write-Host "== LocalStack S3 (état Terraform distant) =="
+Write-Host "== MinIO S3 (état Terraform distant persistant) =="
 $store = docker ps -a --filter "name=^atlasmaint-tfstate$" --format "{{.Names}}"
+docker volume create atlasmaint-tfstate-data | Out-Null
+if ($store) {
+  $image = docker inspect -f "{{.Config.Image}}" atlasmaint-tfstate
+  if ($image -notmatch "minio") {
+    docker rm -f atlasmaint-tfstate | Out-Null
+    $store = $null
+  }
+}
 if (-not $store) {
-  docker run -d --name atlasmaint-tfstate -p 4566:4566 -e SERVICES=s3 localstack/localstack:3.8 | Out-Null
+  docker run -d --name atlasmaint-tfstate --user 0 -p 4566:9000 -e MINIO_ROOT_USER=atlasmaint -e MINIO_ROOT_PASSWORD=atlasmaint-tfstate -v atlasmaint-tfstate-data:/bitnami/minio/data bitnamilegacy/minio:latest | Out-Null
 } elseif ((docker inspect -f "{{.State.Running}}" atlasmaint-tfstate) -ne "true") {
   docker start atlasmaint-tfstate | Out-Null
 }
-Wait-Http "http://127.0.0.1:4566/_localstack/health" 90
-docker run --rm --entrypoint awslocal localstack/localstack:3.8 --endpoint-url http://host.docker.internal:4566 s3 mb s3://atlasmaint-tfstate 2>$null
-if ($LASTEXITCODE -ne 0) {
-  docker exec atlasmaint-tfstate awslocal s3 mb s3://atlasmaint-tfstate
-}
+Wait-Http "http://127.0.0.1:4566/minio/health/live" 90
+docker exec atlasmaint-tfstate mc mb --ignore-existing local/atlasmaint-tfstate
 
 Write-Host "== Terraform =="
 Push-Location (Join-Path $root "infra/terraform/local")
-terraform init -input=false
+terraform init -input=false -reconfigure
 $ws = terraform workspace list
 if ($ws -notmatch "recette") { terraform workspace new recette | Out-Null }
 terraform workspace select recette | Out-Null
 terraform apply -auto-approve -input=false
 Pop-Location
 
-$server = kubectl config view --minify --context k3d-atlasmaint -o jsonpath="{.clusters[0].cluster.server}"
-if ($server) {
-  $server = $server -replace "host.docker.internal", "127.0.0.1"
-  kubectl config set-cluster k3d-atlasmaint --server=$server | Out-Null
-}
+. (Join-Path $PSScriptRoot "kube-context.ps1")
+Set-AtlasMaintKubeContext
 
 Write-Host "== Ansible =="
 $ansibleDir = Join-Path $root "infra/ansible"
 $ansibleKube = Join-Path $env:TEMP "atlasmaint-ansible.kubeconfig"
-kubectl --context=k3d-atlasmaint config view --raw --minify | ForEach-Object {
-  $_ -replace "127.0.0.1", "host.docker.internal" -replace "localhost", "host.docker.internal"
-} | Set-Content -Path $ansibleKube -Encoding ascii
-kubectl --kubeconfig=$ansibleKube config set-cluster k3d-atlasmaint --insecure-skip-tls-verify=true | Out-Null
+$apiServer = kubectl config view --minify --context k3d-atlasmaint -o jsonpath="{.clusters[0].cluster.server}"
+$apiPort = ([Uri]$apiServer).Port
+if ($apiPort -le 0) { $apiPort = 6443 }
+kubectl --context=k3d-atlasmaint config view --raw --minify | Set-Content -Path $ansibleKube -Encoding ascii
+kubectl --kubeconfig=$ansibleKube config set-cluster k3d-atlasmaint --server="https://host.docker.internal:${apiPort}" --insecure-skip-tls-verify=true | Out-Null
 docker build -t atlasmaint-ansible:local $ansibleDir
 docker run --rm `
   -v "${ansibleDir}:/work" `
@@ -71,6 +74,8 @@ if (-not $monitoringNs) { kubectl --context k3d-atlasmaint create namespace moni
 Write-Host "== Images =="
 docker build -t atlasmaint-api:local ./backend
 docker build -t atlasmaint-frontend:local ./frontend
+docker tag atlasmaint-api:local atlasmaint-api:local
+docker tag atlasmaint-frontend:local atlasmaint-frontend:local
 docker pull pgvector/pgvector:pg17
 docker pull grafana/grafana:11.3.1
 docker pull axllent/mailpit:v1.21.8
@@ -78,7 +83,29 @@ docker pull prom/prometheus:v2.55.1
 docker pull prom/alertmanager:v0.27.0
 docker pull grafana/loki:3.2.1
 docker pull grafana/promtail:3.2.1
-k3d image import atlasmaint-api:local atlasmaint-frontend:local pgvector/pgvector:pg17 grafana/grafana:11.3.1 axllent/mailpit:v1.21.8 prom/prometheus:v2.55.1 prom/alertmanager:v0.27.0 grafana/loki:3.2.1 grafana/promtail:3.2.1 -c atlasmaint
+$images = @(
+  "atlasmaint-api:local",
+  "atlasmaint-frontend:local",
+  "atlasmaint-api:local",
+  "atlasmaint-frontend:local",
+  "pgvector/pgvector:pg17",
+  "grafana/grafana:11.3.1",
+  "axllent/mailpit:v1.21.8",
+  "prom/prometheus:v2.55.1",
+  "prom/alertmanager:v0.27.0",
+  "grafana/loki:3.2.1",
+  "grafana/promtail:3.2.1"
+)
+foreach ($image in $images) {
+  $imported = $false
+  for ($attempt = 1; $attempt -le 3; $attempt++) {
+    k3d image import $image -c atlasmaint
+    if ($LASTEXITCODE -eq 0) { $imported = $true; break }
+    Write-Host "Import $image tentative $attempt échouée, nouvel essai."
+    Start-Sleep -Seconds 5
+  }
+  if (-not $imported) { throw "Import k3d impossible pour $image" }
+}
 
 Write-Host "== Secrets et TLS =="
 $jwt = -join ((48..57 + 65..90 + 97..122) | Get-Random -Count 48 | ForEach-Object { [char]$_ })
@@ -86,13 +113,17 @@ $pgPass = -join ((48..57 + 65..90 + 97..122) | Get-Random -Count 24 | ForEach-Ob
 foreach ($envName in @("dev", "recette", "prod")) {
   $ns = "atlasmaint-$envName"
   kubectl --context k3d-atlasmaint create namespace $ns --dry-run=client -o yaml | kubectl apply -f -
-  kubectl --context k3d-atlasmaint -n $ns create secret generic atlasmaint-secrets `
-    --from-literal=POSTGRES_DB=atlasmaint `
-    --from-literal=POSTGRES_USER=atlas `
-    --from-literal=POSTGRES_PASSWORD=$pgPass `
-    --from-literal=JWT_SECRET=$jwt `
-    --from-literal=JWT_EXPIRATION_MS=86400000 `
-    --dry-run=client -o yaml | kubectl apply -f -
+  $existingSecret = kubectl --context k3d-atlasmaint -n $ns get secret atlasmaint-secrets --ignore-not-found -o name
+  if (-not $existingSecret) {
+    kubectl --context k3d-atlasmaint -n $ns create secret generic atlasmaint-secrets `
+      --from-literal=POSTGRES_DB=atlasmaint `
+      --from-literal=POSTGRES_USER=atlas `
+      --from-literal=POSTGRES_PASSWORD=$pgPass `
+      --from-literal=JWT_SECRET=$jwt `
+      --from-literal=JWT_EXPIRATION_MS=86400000 | Out-Null
+  } else {
+    Write-Host "Secret $ns déjà présent, conservation."
+  }
 }
 
 $tlsDir = Join-Path $root "infra/secrets"
@@ -118,8 +149,11 @@ kubectl --context k3d-atlasmaint apply -k k8s/monitoring
 
 foreach ($ns in @("atlasmaint-dev", "atlasmaint-recette", "atlasmaint-prod")) {
   kubectl --context k3d-atlasmaint -n $ns rollout status deployment/postgres --timeout=180s
+  if ($LASTEXITCODE -ne 0) { throw "Postgres non prêt dans $ns" }
   kubectl --context k3d-atlasmaint -n $ns rollout status deployment/api --timeout=360s
+  if ($LASTEXITCODE -ne 0) { throw "API non prête dans $ns" }
   kubectl --context k3d-atlasmaint -n $ns rollout status deployment/frontend --timeout=180s
+  if ($LASTEXITCODE -ne 0) { throw "Frontend non prêt dans $ns" }
 }
 
 Write-Host ""
