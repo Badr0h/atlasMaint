@@ -180,6 +180,15 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tags image compatibles Docker
+        id: image-tags
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            branch="pr-${{ github.event.pull_request.number }}"
+          else
+            branch="${{ github.ref_name }}"
+          fi
+          echo "branch=${branch}" >> "$GITHUB_OUTPUT"
       - name: Build API
         uses: docker/build-push-action@v6
         with:
@@ -187,7 +196,7 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           tags: |
             ghcr.io/badr0h/atlasmaint-api:${{ github.sha }}
-            ghcr.io/badr0h/atlasmaint-api:${{ github.ref_name }}
+            ghcr.io/badr0h/atlasmaint-api:${{ steps.image-tags.outputs.branch }}
           load: ${{ github.event_name != 'push' }}
       - name: Build frontend
         uses: docker/build-push-action@v6
@@ -196,7 +205,7 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           tags: |
             ghcr.io/badr0h/atlasmaint-frontend:${{ github.sha }}
-            ghcr.io/badr0h/atlasmaint-frontend:${{ github.ref_name }}
+            ghcr.io/badr0h/atlasmaint-frontend:${{ steps.image-tags.outputs.branch }}
           load: ${{ github.event_name != 'push' }}
       - name: Scan image API
         uses: aquasecurity/trivy-action@v0.36.0
