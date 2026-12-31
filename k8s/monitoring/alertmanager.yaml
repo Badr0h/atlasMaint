@@ -11,6 +11,7 @@ data:
       smtp_require_tls: false
     route:
       receiver: email
+      group_by: [alertname, instance]
       group_wait: 10s
       group_interval: 30s
       repeat_interval: 1h
@@ -35,8 +36,16 @@ spec:
       labels:
         app: alertmanager
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
       containers:
         - name: alertmanager
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           image: prom/alertmanager:v0.27.0
           args:
             - --config.file=/etc/alertmanager/alertmanager.yml

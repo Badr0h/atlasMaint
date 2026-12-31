@@ -4,6 +4,9 @@ Set-Location $root
 $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
   [System.Environment]::GetEnvironmentVariable("Path", "User")
 
+. (Join-Path $PSScriptRoot "secrets.ps1")
+Initialize-StateStoreEnv | Out-Null
+
 Push-Location (Join-Path $root "infra/terraform/local")
 if (Test-Path ".terraform") {
   terraform destroy -auto-approve -input=false

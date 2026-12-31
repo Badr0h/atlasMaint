@@ -1,0 +1,108 @@
+---
+# Configure la VM Azure et installe k3s. Un second passage ne doit rien changer (changed=0).
+- name: Configurer l'hote et installer k3s
+  hosts: cloud
+  become: true
+  gather_facts: false
+  vars:
+    k3s_version: "v1.35.5+k3s1"
+    data_device: /dev/disk/azure/scsi1/lun0
+    storage_dir: /var/lib/rancher/k3s/storage
+    kubeconfig_out: /secrets/kubeconfig-azure
+  tasks:
+    - name: Attendre SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Attendre la fin de cloud-init
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+
+    - name: Paquets de base et mises a jour de securite
+      ansible.builtin.apt:
+        name: [curl, unattended-upgrades]
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Systeme de fichiers sur le disque de donnees
+      community.general.filesystem:
+        fstype: ext4
+        dev: "{{ data_device }}"
+
+    - name: Monter le disque de donnees pour les volumes Kubernetes
+      ansible.posix.mount:
+        src: "{{ data_device }}"
+        path: "{{ storage_dir }}"
+        fstype: ext4
+        opts: defaults,nofail
+        state: mounted
+
+    - name: Dossier de configuration k3s
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        mode: "0755"
+
+    - name: Configuration k3s
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml
+        mode: "0600"
+        content: |
+          tls-san:
+            - "{{ ansible_host }}"
+          write-kubeconfig-mode: "0600"
+          secrets-encryption: true
+      notify: Redemarrer k3s
+
+    - name: Telecharger l'installateur k3s
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/sbin/k3s-install.sh
+        mode: "0700"
+        force: false
+
+    - name: Installer k3s
+      ansible.builtin.command: /usr/local/sbin/k3s-install.sh
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+      args:
+        creates: /usr/local/bin/k3s
+
+    - name: Service k3s actif
+      ansible.builtin.systemd_service:
+        name: k3s
+        enabled: true
+        state: started
+
+    - name: Appliquer la configuration avant la suite
+      ansible.builtin.meta: flush_handlers
+
+    - name: Attendre que le noeud soit Ready
+      ansible.builtin.command: k3s kubectl wait --for=condition=Ready node --all --timeout=180s
+      register: ready
+      retries: 10
+      delay: 6
+      until: ready.rc == 0
+      changed_when: false
+
+    - name: Lire le kubeconfig
+      ansible.builtin.slurp:
+        src: /etc/rancher/k3s/k3s.yaml
+      register: kubeconfig
+      no_log: true
+
+    - name: Ecrire le kubeconfig sur le poste de controle
+      ansible.builtin.copy:
+        dest: "{{ kubeconfig_out }}"
+        mode: "0600"
+        content: "{{ kubeconfig.content | b64decode | replace('127.0.0.1', ansible_host) | replace('default', 'atlasmaint-azure') }}"
+      delegate_to: localhost
+      become: false
+      no_log: true
+
+  handlers:
+    - name: Redemarrer k3s
+      ansible.builtin.systemd_service:
+        name: k3s
+        state: restarted

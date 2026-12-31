@@ -36,6 +36,13 @@ data:
           "targets": [{"expr": "avg(up{job=\"atlasmaint-api\"}) * 100", "legendFormat": "up"}]
         },
         {
+          "type": "stat",
+          "title": "Disponibilite 7 jours (objectif 99,5 %)",
+          "gridPos": {"h": 6, "w": 18, "x": 6, "y": 0},
+          "fieldConfig": {"defaults": {"unit": "percent", "decimals": 2, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 99.5}]}}},
+          "targets": [{"expr": "avg_over_time(up{job=\"atlasmaint-api\"}[7d]) * 100", "legendFormat": "{{instance}}"}]
+        },
+        {
           "type": "timeseries",
           "title": "Latence p95 (s)",
           "gridPos": {"h": 8, "w": 12, "x": 0, "y": 6},
@@ -92,8 +99,16 @@ spec:
       labels:
         app: grafana
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 472
+        fsGroup: 472
       containers:
         - name: grafana
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           image: grafana/grafana:11.3.1
           ports:
             - containerPort: 3000
@@ -101,7 +116,10 @@ spec:
             - name: GF_SECURITY_ADMIN_USER
               value: admin
             - name: GF_SECURITY_ADMIN_PASSWORD
-              value: atlasmaint
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-admin
+                  key: password
             - name: GF_USERS_ALLOW_SIGN_UP
               value: "false"
           volumeMounts:

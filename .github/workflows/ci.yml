@@ -2,17 +2,23 @@ name: CI
 
 on:
   push:
-    branches: [main, recette, develop]
+    branches: ["**"]
   pull_request:
+
+# Un nouveau commit annule l'exécution précédente de la même branche, sauf sur les branches déployées.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/recette' }}
 
 permissions:
   contents: read
-  packages: write
-  security-events: write
 
 jobs:
   secrets:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,49 +41,13 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Tests et couverture
+      - name: Tests et couverture (seuil JaCoCo dans le pom.xml)
         run: mvn -B verify
-      - name: Cache NVD Dependency-Check
-        uses: actions/cache@v4
-        with:
-          path: ~/.owasp/dependency-check-data
-          key: nvd-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: |
-            nvd-${{ runner.os }}-
-      - name: OWASP Dependency-Check
-        id: odc
-        timeout-minutes: 12
-        continue-on-error: true
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: |
-          extra=""
-          if [ -n "$NVD_API_KEY" ]; then extra="-DnvdApiKey=$NVD_API_KEY"; fi
-          mvn -B -DskipTests org.owasp:dependency-check-maven:12.1.8:check \
-            -DfailBuildOnCVSS=9 -Dformat=HTML \
-            -DdataDirectory="$HOME/.owasp/dependency-check-data" \
-            -DnvdMaxRetryCount=5 $extra | tee /tmp/odc.log
-      - name: Gate CVSS Dependency-Check
-        if: always()
-        run: |
-          if [ -f /tmp/odc.log ] && grep -q "identified with vulnerabilities that have a CVSS score" /tmp/odc.log; then
-            echo "Dependency-Check a trouvé une vulnérabilité CVSS >= 9"
-            exit 1
-          fi
-          if [ "${{ steps.odc.outcome }}" != "success" ]; then
-            echo "Dependency-Check NVD indisponible. Le job dependency-scan Trivy CRITICAL reste bloquant."
-          fi
       - name: Rapport JaCoCo
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
           path: backend/target/site/jacoco
-      - name: Rapport Dependency-Check
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dependency-check-report
-          path: backend/target/dependency-check-report.html
       - name: Rapports Surefire
         if: failure()
         uses: actions/upload-artifact@v4
@@ -99,11 +69,20 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Tests unitaires et couverture
+        run: npm test
       - run: npm run build
+      - name: Rapport de couverture frontend
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
 
   quality:
     runs-on: ubuntu-latest
     needs: [backend, frontend]
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -113,21 +92,55 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Couverture JaCoCo
-        working-directory: backend
-        run: mvn -B verify
-      - name: SonarCloud
+      - name: Classes Java pour l'analyse
+        run: mvn -B -f backend/pom.xml -DskipTests compile
+      - uses: actions/download-artifact@v4
+        with:
+          name: jacoco-report
+          path: backend/target/site/jacoco
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+      - name: SonarCloud (bloque si la quality gate échoue)
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v4
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      - name: Quality gate locale (équivalent Sonar)
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
+        with:
+          args: -Dsonar.qualitygate.wait=true
+      - name: Analyse non exécutée
         if: env.SONAR_TOKEN == ''
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: echo "::warning title=SonarCloud::SONAR_TOKEN absent, aucune analyse de qualité n'a été faite."
+
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform (format et validation)
         run: |
-          test -f backend/target/site/jacoco/jacoco.xml
-          echo "JaCoCo XML présent, couverture minimale 40 %, lint et build frontend déjà validés."
+          terraform fmt -check -recursive infra/terraform
+          for dir in infra/terraform/local infra/terraform/azure; do
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+      - name: Manifestes Kubernetes
+        run: |
+          for dir in k8s/overlays/dev k8s/overlays/recette k8s/overlays/prod k8s/monitoring k8s/cloud/recette k8s/cloud/prod k8s/cloud/monitoring; do
+            echo "== $dir"
+            kubectl kustomize "$dir" > /dev/null
+          done
+      - name: Syntaxe Ansible
+        run: |
+          pipx install --include-deps ansible
+          cd infra/ansible
+          for playbook in *.yml; do ansible-playbook -i inventory.ini --syntax-check "$playbook"; done
+      - name: Trivy (mauvaises configurations IaC)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL
+          exit-code: "1"
 
   sast:
     runs-on: ubuntu-latest
@@ -168,56 +181,56 @@ jobs:
           exit-code: "1"
           ignore-unfixed: true
 
+  # Les images ne sont publiées qu'après un scan Trivy sans faille critique.
   images:
     runs-on: ubuntu-latest
     needs: [backend, frontend, secrets, dependency-scan]
+    permissions:
+      contents: read
+      packages: write
+    env:
+      API_IMAGE: ghcr.io/badr0h/atlasmaint-api
+      FRONTEND_IMAGE: ghcr.io/badr0h/atlasmaint-frontend
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        if: github.event_name == 'push'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Tags image compatibles Docker
-        id: image-tags
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            branch="pr-${{ github.event.pull_request.number }}"
-          else
-            branch="${{ github.ref_name }}"
-          fi
-          echo "branch=${branch}" >> "$GITHUB_OUTPUT"
       - name: Build API
         uses: docker/build-push-action@v6
         with:
           context: ./backend
-          push: ${{ github.event_name == 'push' }}
-          tags: |
-            ghcr.io/badr0h/atlasmaint-api:${{ github.sha }}
-            ghcr.io/badr0h/atlasmaint-api:${{ steps.image-tags.outputs.branch }}
-          load: ${{ github.event_name != 'push' }}
+          load: true
+          tags: ${{ env.API_IMAGE }}:${{ github.sha }}
       - name: Build frontend
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
-          push: ${{ github.event_name == 'push' }}
-          tags: |
-            ghcr.io/badr0h/atlasmaint-frontend:${{ github.sha }}
-            ghcr.io/badr0h/atlasmaint-frontend:${{ steps.image-tags.outputs.branch }}
-          load: ${{ github.event_name != 'push' }}
+          load: true
+          tags: ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
       - name: Scan image API
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/badr0h/atlasmaint-api:${{ github.sha }}
+          image-ref: ${{ env.API_IMAGE }}:${{ github.sha }}
           severity: CRITICAL
           exit-code: "1"
           ignore-unfixed: true
       - name: Scan image frontend
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/badr0h/atlasmaint-frontend:${{ github.sha }}
+          image-ref: ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
           severity: CRITICAL
           exit-code: "1"
           ignore-unfixed: true
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'recette' || github.ref_name == 'develop')
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publication (tags sha et branche)
+        if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'recette' || github.ref_name == 'develop')
+        run: |
+          for image in "$API_IMAGE" "$FRONTEND_IMAGE"; do
+            docker tag "$image:$GITHUB_SHA" "$image:$GITHUB_REF_NAME"
+            docker push "$image:$GITHUB_SHA"
+            docker push "$image:$GITHUB_REF_NAME"
+          done
