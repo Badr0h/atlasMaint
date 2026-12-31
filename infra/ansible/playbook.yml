@@ -14,6 +14,15 @@
       ansible.builtin.command: kubectl --context {{ kube_context }} wait --for=condition=Ready node --all --timeout=180s
       changed_when: false
 
+    # k3s installe Traefik et metrics-server apres la creation du cluster : sur un cluster neuf il faut attendre.
+    - name: Attendre Traefik (Ingress)
+      ansible.builtin.command: kubectl --context {{ kube_context }} -n kube-system get svc traefik
+      register: traefik
+      until: traefik.rc == 0
+      retries: 60
+      delay: 5
+      changed_when: false
+
     - name: Vérifier metrics-server (HPA)
       ansible.builtin.command: kubectl --context {{ kube_context }} -n kube-system get deploy metrics-server
       register: metrics
@@ -25,12 +34,6 @@
         kubectl --context {{ kube_context }} apply -f
         https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
       when: metrics.rc != 0
-
-    - name: Vérifier Traefik (Ingress)
-      ansible.builtin.command: kubectl --context {{ kube_context }} -n kube-system get svc traefik
-      register: traefik
-      failed_when: traefik.rc != 0
-      changed_when: false
 
     - name: Créer le namespace monitoring s'il n'existe pas
       ansible.builtin.command: kubectl --context {{ kube_context }} get ns monitoring
