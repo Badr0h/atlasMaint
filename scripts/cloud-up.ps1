@@ -39,7 +39,11 @@ docker run --rm --entrypoint sh `
 Assert-Success "Ansible"
 
 $kubeconfig = Join-Path $secrets "kubeconfig-azure"
-function k { kubectl --kubeconfig=$kubeconfig @args }
+# Une fonction ne transmet pas d'elle-meme le pipeline a un programme : on le relaie.
+function k {
+  if ($MyInvocation.ExpectingInput) { $input | kubectl --kubeconfig=$kubeconfig @args }
+  else { kubectl --kubeconfig=$kubeconfig @args }
+}
 
 function Set-Namespace($name) { k create namespace $name --dry-run=client -o yaml | k apply -f - | Out-Null }
 
