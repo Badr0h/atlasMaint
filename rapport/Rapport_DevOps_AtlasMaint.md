@@ -17,9 +17,9 @@ Ce rapport distingue trois états : **Fait** (exécuté et vérifié), **Partiel
 | Livrable | Critère d'acceptation | État | Preuve ou manque |
 |---|---|---|---|
 | Dépôt Git structuré | Branches protégées, README, historique clair | Fait | `main`, `recette`, `develop` : pull request, 1 revue et contrôles obligatoires |
-| Pipeline CI/CD | Exécution automatique, tests et scans réussis | Partiel | CI verte sur `main` ; le CD s'est déclenché jusqu'à la validation production, sans déploiement automatique exécuté |
-| Code d'infrastructure | Recréation complète en une commande | Partiel | Plateforme Azure créée par `cloud-up.ps1` (terminée à la seconde exécution, après correction du script) ; destruction puis recréation non rejouée |
-| Application déployée | Recette et production accessibles, rollback démontré | Fait | Recette et prod vérifiées en ligne sur Azure le 31/12 (VM éteinte ensuite pour préserver le crédit) ; retour arrière mesuré en local |
+| Pipeline CI/CD | Exécution automatique, tests et scans réussis | Fait | CI verte ; recette et dev déployés automatiquement sur Azure ; production après validation manuelle |
+| Code d'infrastructure | Recréation complète en une commande | Fait | Plateforme locale détruite puis recréée par `platform-down.ps1` (23 s) et `platform-up.ps1` (10 min 23 s). La plateforme Azure a été créée par `cloud-up.ps1`, sans destruction puis recréation |
+| Application déployée | Recette et production accessibles, rollback démontré | Fait | Recette et production en ligne sur Azure ; retour arrière de la recette en 106 s |
 | Tableaux de bord et alertes | Indicateurs visibles, 3 alertes testées | Fait | Grafana et 3 alertes en local ; alerte `ApiDown` aussi reçue sur Azure |
 | Documentation et rapport | Guide, architecture, rapport final | Fait | `docs/devops/` et ce rapport |
 
@@ -33,8 +33,8 @@ Pondération : pipeline et IaC 35 %, cloud et monitoring 30 %, sécurité 10 %, 
 | CI-02 | Compilation, tests, couverture | Maven + JaCoCo (seuil 40 %), Vitest (13 tests), lint et build | Fait |
 | CI-03 | Qualité de code | SonarCloud sur les pull requests et `main`, avec attente du quality gate | Fait |
 | CI-04 | Image Docker versionnée | GHCR, tags SHA et branche, publiées après le scan Trivy | Fait |
-| CD-01 | Recette automatique, production manuelle | `cd.yml` et environnement GitHub `production` ; déclenchement vérifié jusqu'à la demande de validation | Partiel |
-| CD-02 | Retour arrière < 5 min | `kubectl rollout undo`, mesuré à 44 s en local | Fait |
+| CD-01 | Recette automatique, production manuelle | `cd.yml` : recette et dev déclenchés par la CI, production après approbation de l'environnement GitHub `production` | Fait |
+| CD-02 | Retour arrière < 5 min | `kubectl rollout undo` : 44 s en local, 106 s sur Azure par le workflow CD | Fait |
 | IaC-01/02 | Réseau, cluster, stockage | Local : modules `network`, `cluster`, `storage`. Cloud : `azure-network`, `azure-vm`, disque de données | Fait |
 | IaC-03 | Ansible idempotent | `playbook.yml` et `cloud.yml` : second passage avec `changed=0` | Fait |
 | IaC-04 | Code versionné et modulaire | `infra/terraform/modules/` | Fait |
@@ -87,10 +87,15 @@ Compose local reste inchangé : front sur le port 3000, API sur 8082, Postgres s
 | Alerte `ApiDown` sur Azure | E-mail reçu après 79 s | 31/12 |
 | SonarCloud, quality gate de la PR #2 et de `main` | OK ; 21 remarques sur le code existant (9 bugs, 8 vulnérabilités, 4 défauts de maintenabilité) | 31/12 |
 | CI sur `main` après fusion | Verte à la 2e tentative, [run 52975336287](https://github.com/Badr0h/atlasMaint/actions/runs/52975336287) : la 1re analyse SonarCloud n'avait pas de référence | 31/12 |
-| CD production | Run créé et en attente de validation, puis annulé à l'extinction de la VM | 31/12 |
+| Déploiement automatique recette et dev | Images `969b07a` et `75355cf` en service après fusion, sans intervention ([run 53038749869](https://github.com/Badr0h/atlasMaint/actions/runs/53038749869), [run 53038788196](https://github.com/Badr0h/atlasMaint/actions/runs/53038788196)) | 31/12 |
+| Retour arrière de la recette sur Azure | 106 s, `969b07a` vers `08fb9b4`, santé 200 ([run 53039132875](https://github.com/Badr0h/atlasMaint/actions/runs/53039132875)) | 31/12 |
+| Production sur Azure | Validation manuelle, puis image `a0816f4` en service en 75 s ([run 53039656358](https://github.com/Badr0h/atlasMaint/actions/runs/53039656358)) | 31/12 |
+| Recréation locale complète | 9 pods applicatifs, monitoring, 3 environnements en santé 200, 3 cibles `up`, connexion réussie | 31/12 |
 | Tests frontend | 13 sur 13 ; couverture de 5 % des lignes du frontend | 31/12 |
 
 ## 7. Captures
+
+![Workflow CD : déploiements automatiques, retour arrière et production sur Azure.](captures/devops/cd-azure.png)
 
 ![Pipeline CI vert, run 52820737527 (30 décembre).](captures/devops/ci-github.png)
 
@@ -132,12 +137,12 @@ Compte de démonstration : `technicien@atlasmaint.local` / `AtlasMaint2026!`.
 
 ## 10. Limites et reste à faire
 
-- La VM Azure est éteinte ; la rallumer avant la démonstration (`az vm start`). `cloud-down.ps1` la supprime définitivement.
-- Le déploiement automatique de recette et de production, et le retour arrière sur Azure, restent à exécuter.
+- La VM Azure est facturée tant qu'elle tourne : l'éteindre hors démonstration (`az vm deallocate`), et la rallumer avant (`az vm start`). `cloud-down.ps1` la supprime définitivement.
+- Si l'adresse IP du poste change, relancer `cloud-up.ps1` pour rouvrir l'accès.
 - Les remarques SonarCloud portent sur du code métier, hors périmètre de ce projet, et ne sont pas corrigées.
 - L'accès public est limité à une adresse IP et utilise des certificats auto-signés. Les captures de ce rapport viennent de la plateforme locale.
 - Le plan gratuit de SonarCloud n'analyse que `main` et les pull requests.
-- La recréation complète (`platform-down` puis `platform-up`) reste à rejouer.
+- La destruction puis la recréation de la plateforme Azure n'ont pas été rejouées.
 - La disponibilité de 99,5 % demande une observation sur plusieurs jours.
 - La couverture de tests du frontend est faible.
 - E-mails d'alerte capturés par Mailpit et non envoyés à une vraie boîte.

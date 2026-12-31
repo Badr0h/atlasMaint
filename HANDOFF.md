@@ -1,50 +1,36 @@
-# AtlasMaint — reprise DevOps (arrêt du 31 décembre 2026)
+# AtlasMaint — reprise DevOps (31 décembre 2026, soir)
 
 ## Où on en est
 
 | Sujet | État |
 |---|---|
-| `main` | `a0816f4` (PR #2 fusionnée), CI verte à la 2e tentative ([run 52975336287](https://github.com/Badr0h/atlasMaint/actions/runs/52975336287)) |
-| PR [#3](https://github.com/Badr0h/atlasMaint/pull/3) main → `recette`, [#4](https://github.com/Badr0h/atlasMaint/pull/4) main → `develop` | Ouvertes, CI verte (20/20), **pas fusionnées** |
-| VM Azure `atlasmaint-cloud-vm` (Denmark East) | **Éteinte (désallouée)**, IP publique conservée (dans `infra/secrets/public-ip.txt`) |
-| Déploiement continu | **En pause** (`CLOUD_DEPLOY=false`) ; le run production en attente a été annulé |
-| SonarCloud | Branché ; quality gate de `main` : OK ; 21 remarques sur le code existant |
-| Documentation | Branche `docs/reprise`, poussée, sans PR |
+| Recette et dev sur Azure | Déployés automatiquement après la CI |
+| Production sur Azure | Déployée après validation manuelle |
+| Retour arrière | 44 s en local, 106 s sur Azure |
+| Recréation locale | `platform-down.ps1` 23 s, `platform-up.ps1` 10 min 23 s, après 3 corrections |
+| SonarCloud | Branché, quality gate de `main` OK ; 21 remarques sur le code métier, non corrigées |
+| VM Azure `atlasmaint-cloud-vm` | Vérifier son état avec `az vm list -d -o table` ; facturée tant qu'elle tourne |
 
-## Reprendre, dans l'ordre
+## Avant la soutenance
 
 ```powershell
 az login
 az vm start -g atlasmaint-cloud-rg -n atlasmaint-cloud-vm
 ```
 
-1. Si l'adresse IP publique du poste a changé (le site ne répond pas) : démarrer Docker Desktop, puis `.\scripts\cloud-up.ps1` et `.\scripts\cloud-publish.ps1` (réactive le CD).
-2. Sinon, réactiver seulement le CD : `gh variable set CLOUD_DEPLOY --body true --repo Badr0h/atlasMaint`
-3. Vérifier : `https://recette.<IP>.nip.io/api/health` doit répondre `UP`.
-4. Fusionner les PR #3 et #4 (`gh pr merge 3 --merge --admin`) : recette et dev se déploient.
-5. Production : GitHub → Actions → CD → *Run workflow* (`deploy`, `prod`), puis approuver.
-6. Chronométrer un retour arrière cloud (même écran, action `rollback`).
+1. Si le site ne répond pas, l'adresse IP du poste a changé : démarrer Docker Desktop puis `.\scripts\cloud-up.ps1`.
+2. Activer le déploiement continu : `gh variable set CLOUD_DEPLOY --body true --repo Badr0h/atlasMaint`
+3. Vérifier `https://recette.<IP>.nip.io/api/health` (IP dans `infra/secrets/public-ip.txt`).
 
-## Reste à faire ensuite
-
-- Ajouter au rapport les preuves du déploiement automatique, du retour arrière cloud et des captures cloud.
-- Rejouer `platform-down.ps1` puis `platform-up.ps1` (détruit le cluster local et ses données : accord requis).
-- Fusionner `docs/reprise` dans `main` (PR).
-- GitHub → Settings → Applications : limiter l'application SonarCloud au seul dépôt `atlasMaint`.
-- Remarques SonarCloud à regarder si on touche au métier : risque de `NullPointerException` dans `PreventiveService.java:85`.
-- Après la soutenance : `.\scripts\cloud-down.ps1` (coût zéro).
+Après la soutenance : `.\scripts\cloud-down.ps1` (coût zéro, données cloud perdues).
 
 ## À savoir
 
-- Coût : VM allumée environ 2,5 $ par jour ; éteinte, seuls les disques et l'IP sont facturés (estimations, à vérifier sur le portail Azure, crédit étudiant de 100 $).
-- `infra/secrets/` (ignoré par Git) : mots de passe Grafana (`grafana-password.txt` en local, `grafana-password-azure.txt` sur Azure), clé SSH et kubeconfigs. Ne pas supprimer ni commiter.
+- `infra/secrets/` (ignoré par Git) : mots de passe Grafana, clé SSH, kubeconfigs. Ne pas supprimer ni commiter.
+- Compose local : si le port 8082 est refusé, Windows l'a réservé. Redémarrer le PC, ou en administrateur `net stop winnat` puis `net start winnat`.
 - Si la fenêtre de `az login` n'apparaît pas : `$env:AZURE_CORE_ENABLE_BROKER_ON_WINDOWS = 'false'` avant `az login`.
-- Le plan gratuit de SonarCloud n'analyse que `main` et les pull requests.
-- La plateforme locale est arrêtée, données conservées. Pour la relancer (Docker Desktop démarré) : `docker compose start`, `k3d cluster start atlasmaint`, `docker start atlasmaint-tfstate`.
-
-## Prompt pour un nouveau chat
-
-> Lis `HANDOFF.md`, puis reprends le DevOps d'AtlasMaint à l'étape « Reprendre, dans l'ordre ». Demande mon accord avant toute action payante ou destructive.
+- GitHub → Settings → Applications : limiter l'application SonarCloud au seul dépôt `atlasMaint`.
+- Remarque SonarCloud à regarder si on touche au métier : risque de `NullPointerException` dans `PreventiveService.java:85`.
 
 ---
 
