@@ -76,10 +76,12 @@ docker build -t atlasmaint-api:local ./backend
 if ($LASTEXITCODE -ne 0) { throw "Construction de l'image API impossible." }
 docker build -t atlasmaint-frontend:local ./frontend
 if ($LASTEXITCODE -ne 0) { throw "Construction de l'image frontend impossible." }
-# Les images systeme de k3s (stockage, DNS, Ingress) sont importees aussi : un DNS capricieux
-# dans les noeuds ne doit pas bloquer la creation des volumes.
-$system = @((kubectl --context k3d-atlasmaint -n kube-system get deployment -o json | ConvertFrom-Json).items |
-  ForEach-Object { $_.spec.template.spec.containers.image })
+# Le relais WSL peut reprendre le port de l'API pendant la construction : on revalide l'adresse.
+Set-AtlasMaintKubeContext
+
+# Les images du stockage de k3s sont importees aussi : un DNS capricieux dans les noeuds
+# ne doit pas bloquer la creation des volumes des bases de donnees.
+$storage = kubectl --context k3d-atlasmaint -n kube-system get deployment local-path-provisioner -o "jsonpath={.spec.template.spec.containers[0].image}"
 $helper = kubectl --context k3d-atlasmaint -n kube-system get configmap local-path-config -o "jsonpath={.data.helperPod\.yaml}" |
   Select-String -Pattern 'image:\s*"?([^"\s]+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }
 $public = @(
@@ -90,7 +92,7 @@ $public = @(
   "prom/alertmanager:v0.27.0",
   "grafana/loki:3.2.1",
   "grafana/promtail:3.2.1"
-) + $system + $helper | Select-Object -Unique
+) + $storage + $helper | Select-Object -Unique
 foreach ($image in $public) {
   foreach ($attempt in 1..5) {
     docker pull -q $image

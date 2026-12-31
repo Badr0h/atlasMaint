@@ -12,7 +12,11 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 if ($Cloud) { $target = "--kubeconfig=$(Join-Path $root 'infra/secrets/kubeconfig-azure')" }
-else { $target = "--context=k3d-atlasmaint" }
+else {
+  . (Join-Path $PSScriptRoot "kube-context.ps1")
+  Set-AtlasMaintKubeContext
+  $target = "--context=k3d-atlasmaint"
+}
 $ns = "atlasmaint-$Environment"
 
 # Le pod de charge tourne dans "monitoring", autorise par les NetworkPolicies a joindre l'API.

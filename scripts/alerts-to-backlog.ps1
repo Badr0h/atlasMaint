@@ -15,6 +15,8 @@ if ($Cloud) {
   $target = "--kubeconfig=$(Join-Path $root 'infra/secrets/kubeconfig-azure')"
   $source = "cloud Azure"
 } else {
+  . (Join-Path $PSScriptRoot "kube-context.ps1")
+  Set-AtlasMaintKubeContext
   $target = "--context=k3d-atlasmaint"
   $source = "plateforme locale"
 }
