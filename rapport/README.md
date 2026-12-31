@@ -1,6 +1,10 @@
 # Rapport PFA — AtlasMaint
 
-## Fichier à utiliser
+## Rapport DevOps
+
+Le livrable DevOps individuel est **`Rapport_DevOps_AtlasMaint.pdf`**, généré par `python rapport\build_devops_pdf.py`. La source Markdown est `Rapport_DevOps_AtlasMaint.md`. Les captures sont dans `captures/devops/`.
+
+## Fichier PFA à utiliser
 
 **`AtlasMaint_Rapport_PFA_Final_10.docx`** — livrable Word.
 

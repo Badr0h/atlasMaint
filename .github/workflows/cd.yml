@@ -1,80 +1,109 @@
 name: CD
 
+# develop -> dev, recette -> recette, main -> production (validation manuelle).
+# Actif quand la variable CLOUD_DEPLOY vaut true (scripts/cloud-publish.ps1).
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [recette, main]
+    branches: [develop, recette, main]
   workflow_dispatch:
     inputs:
+      action:
+        description: Action
+        required: true
+        default: deploy
+        type: choice
+        options: [deploy, rollback]
       environment:
-        description: Environnement cible
+        description: Environnement
         required: true
         default: recette
         type: choice
-        options: [recette, prod]
+        options: [dev, recette, prod]
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
-  recette:
+  target:
+    # Jamais de deploiement depuis une pull request, meme si sa branche s'appelle main.
     if: >
-      github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'recette' ||
-      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'recette'
+      vars.CLOUD_DEPLOY == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
-    environment: recette
+    outputs:
+      name: ${{ steps.pick.outputs.name }}
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - id: pick
+        env:
+          REQUESTED: ${{ inputs.environment }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          name="$REQUESTED"
+          if [ -z "$name" ]; then
+            case "$BRANCH" in
+              main) name=prod ;;
+              recette) name=recette ;;
+              develop) name=dev ;;
+            esac
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: target
+    runs-on: ubuntu-latest
+    # L'environnement production exige une validation manuelle (reglage GitHub).
+    environment: ${{ needs.target.outputs.name == 'prod' && 'production' || needs.target.outputs.name }}
+    concurrency:
+      group: cd-${{ needs.target.outputs.name }}
+    env:
+      NAMESPACE: atlasmaint-${{ needs.target.outputs.name }}
+      TARGET: ${{ needs.target.outputs.name }}
+      IMAGE_TAG: ${{ needs.target.outputs.sha }}
+      PUBLIC_IP: ${{ vars.PUBLIC_IP }}
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy recette
-        env:
-          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
-        run: |
-          if [ -z "$KUBE_CONFIG" ]; then
-            echo "Pas de kubeconfig cloud : images publiées, déploiement via scripts/platform-up.ps1."
-            exit 0
-          fi
-          mkdir -p "$HOME/.kube"
-          echo "$KUBE_CONFIG" | base64 -d > "$HOME/.kube/config"
-          kubectl apply -k k8s/overlays/recette
-          kubectl -n atlasmaint-recette rollout status deployment/api --timeout=300s
+        with:
+          ref: ${{ needs.target.outputs.sha }}
 
-  production:
-    if: >
-      github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'prod' ||
-      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - uses: actions/checkout@v4
-      - name: Deploy production
+      - name: Kubeconfig
         env:
           KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
         run: |
-          if [ -z "$KUBE_CONFIG" ]; then
-            echo "Pas de kubeconfig cloud : validation manuelle GitHub Environment, déploiement local scripts/deploy.ps1 -Environment prod."
-            exit 0
-          fi
-          mkdir -p "$HOME/.kube"
+          test -n "$KUBE_CONFIG" || { echo "::error::Secret KUBE_CONFIG absent."; exit 1; }
+          install -m 700 -d "$HOME/.kube"
           echo "$KUBE_CONFIG" | base64 -d > "$HOME/.kube/config"
-          kubectl apply -k k8s/overlays/prod
-          kubectl -n atlasmaint-prod rollout status deployment/api --timeout=300s
+          chmod 600 "$HOME/.kube/config"
 
-  rollback:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - name: Rollback production
-        env:
-          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+      - name: Deploiement
+        if: inputs.action != 'rollback'
         run: |
-          if [ -z "$KUBE_CONFIG" ]; then
-            echo "Rollback local : scripts/rollback.ps1 -Environment prod"
-            exit 0
-          fi
-          mkdir -p "$HOME/.kube"
-          echo "$KUBE_CONFIG" | base64 -d > "$HOME/.kube/config"
-          kubectl -n atlasmaint-prod rollout undo deployment/api
-          kubectl -n atlasmaint-prod rollout undo deployment/frontend
+          kubectl kustomize "k8s/cloud/$TARGET" \
+            | sed "s/IMAGE_TAG/$IMAGE_TAG/g; s/PUBLIC_IP/$PUBLIC_IP/g" \
+            | kubectl apply -f -
+          for deployment in api frontend; do
+            if ! kubectl -n "$NAMESPACE" rollout status "deployment/$deployment" --timeout=600s; then
+              echo "::error::$deployment ne demarre pas, retour a la version precedente."
+              kubectl -n "$NAMESPACE" rollout undo "deployment/$deployment"
+              exit 1
+            fi
+          done
+
+      - name: Retour arriere
+        if: inputs.action == 'rollback'
+        run: |
+          start=$(date +%s)
+          for deployment in api frontend; do
+            kubectl -n "$NAMESPACE" rollout undo "deployment/$deployment"
+          done
+          for deployment in api frontend; do
+            kubectl -n "$NAMESPACE" rollout status "deployment/$deployment" --timeout=280s
+          done
+          echo "Retour arriere termine en $(( $(date +%s) - start )) s." | tee -a "$GITHUB_STEP_SUMMARY"
