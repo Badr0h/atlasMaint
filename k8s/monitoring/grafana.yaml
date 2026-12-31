@@ -66,7 +66,8 @@ data:
           "type": "timeseries",
           "title": "Memoire JVM",
           "gridPos": {"h": 8, "w": 12, "x": 12, "y": 14},
-          "targets": [{"expr": "jvm_memory_used_bytes{job=\"atlasmaint-api\",area=\"heap\"}", "legendFormat": "{{instance}}"}]
+          "fieldConfig": {"defaults": {"unit": "bytes"}},
+          "targets": [{"expr": "sum by (instance) (jvm_memory_used_bytes{job=\"atlasmaint-api\",area=\"heap\"})", "legendFormat": "{{instance}}"}]
         },
         {
           "type": "timeseries",
