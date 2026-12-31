@@ -68,6 +68,7 @@ Compose local reste inchangé : front sur le port 3000, API sur 8082, Postgres s
 
 | Contrôle | Résultat | Date |
 |---|---|---|
+| CI de la [PR #2](https://github.com/Badr0h/atlasMaint/pull/2) : tous les jobs, dont `infra` et `images` | Verte, [run 52968200552](https://github.com/Badr0h/atlasMaint/actions/runs/52968200552) | 31/12 |
 | Login technicien sur Compose, dev, recette, prod | Réussi | 31/12 |
 | Ingress TLS recette, prod, Mailpit, Grafana | 200 ou redirection de connexion | 31/12 |
 | Prometheus | 3 cibles API `up` | 31/12 |
