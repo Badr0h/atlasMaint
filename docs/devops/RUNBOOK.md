@@ -38,6 +38,16 @@ kubectl -n atlasmaint-recette scale deployment/api --replicas=0
 kubectl -n atlasmaint-recette scale deployment/api --replicas=1
 ```
 
+## Arrêt et reprise du cloud
+
+1. Arrêter : `gh variable set CLOUD_DEPLOY --body false --repo Badr0h/atlasMaint`, puis `az vm deallocate -g atlasmaint-cloud-rg -n atlasmaint-cloud-vm`.
+2. Reprendre : `az vm start …`, puis remettre `CLOUD_DEPLOY` à `true`.
+3. Si l'IP du poste a changé : `./scripts/cloud-up.ps1` puis `./scripts/cloud-publish.ps1`.
+
+## SonarCloud
+
+Une première analyse d'une branche peut échouer avec une quality gate « Not computed » : relancer le job `quality`.
+
 ## Recréer l'environnement
 
 ```powershell

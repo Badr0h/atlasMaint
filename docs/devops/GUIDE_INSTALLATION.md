@@ -51,6 +51,15 @@ az login
 
 Les adresses affichées à la fin sont de la forme `https://recette.<IP>.nip.io`. L'accès est limité à l'adresse IP du poste au moment de l'exécution ; relancer `cloud-up.ps1` si elle change.
 
+Éteindre sans rien perdre, puis rallumer (seuls les disques et l'IP restent facturés quand la VM est éteinte) :
+
+```powershell
+az vm deallocate -g atlasmaint-cloud-rg -n atlasmaint-cloud-vm
+az vm start -g atlasmaint-cloud-rg -n atlasmaint-cloud-vm
+```
+
+La région par défaut est `denmarkeast` : avec l'abonnement étudiant, la taille `Standard_B2ms` n'était pas proposée à `francecentral`.
+
 Destruction (demande une confirmation) :
 
 ```powershell

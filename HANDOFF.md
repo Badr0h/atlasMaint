@@ -1,23 +1,50 @@
-# AtlasMaint — handoff DevOps (31 décembre 2026)
+# AtlasMaint — reprise DevOps (arrêt du 31 décembre 2026)
 
-## Fait
-- CI sur toutes les branches, tests frontend, validation IaC, images publiées après le scan.
-- Code du déploiement cloud (Azure, k3s) et du CD. **Jamais exécuté sur Azure.**
-- Mots de passe Grafana et MinIO générés ; alertes groupées par nom ; disponibilité sur 7 jours.
-- `develop` protégée comme `main` et `recette`.
-- Rapport et `docs/devops/` alignés ; le PDF se génère depuis le Markdown (`python rapport/build_devops_pdf.py`).
+## Où on en est
 
-## Reste
-1. `az login`, puis `./scripts/cloud-up.ps1` (payant) et `./scripts/cloud-publish.ps1`.
-2. SonarCloud : importer le dépôt, désactiver l'analyse automatique, définir `SONAR_TOKEN`.
-3. Rejouer `platform-down.ps1` puis `platform-up.ps1` (détruit le cluster local et ses données).
-4. Reprendre les captures et les preuves après le déploiement cloud.
-5. Avant la soutenance : détruire la VM si elle n'est plus utile (`./scripts/cloud-down.ps1`).
+| Sujet | État |
+|---|---|
+| `main` | `a0816f4` (PR #2 fusionnée), CI verte à la 2e tentative ([run 52975336287](https://github.com/Badr0h/atlasMaint/actions/runs/52975336287)) |
+| PR [#3](https://github.com/Badr0h/atlasMaint/pull/3) main → `recette`, [#4](https://github.com/Badr0h/atlasMaint/pull/4) main → `develop` | Ouvertes, CI verte (20/20), **pas fusionnées** |
+| VM Azure `atlasmaint-cloud-vm` (Denmark East) | **Éteinte (désallouée)**, IP publique conservée (dans `infra/secrets/public-ip.txt`) |
+| Déploiement continu | **En pause** (`CLOUD_DEPLOY=false`) ; le run production en attente a été annulé |
+| SonarCloud | Branché ; quality gate de `main` : OK ; 21 remarques sur le code existant |
+| Documentation | Branche `docs/reprise`, poussée, sans PR |
 
-## Pièges
-- Docker Desktop doit être démarré avant `platform-up.ps1`.
-- `infra/secrets/` contient les mots de passe et le kubeconfig Azure : ne jamais le commiter.
-- Si l'adresse IP publique du poste change, relancer `cloud-up.ps1`.
+## Reprendre, dans l'ordre
+
+```powershell
+az login
+az vm start -g atlasmaint-cloud-rg -n atlasmaint-cloud-vm
+```
+
+1. Si l'adresse IP publique du poste a changé (le site ne répond pas) : démarrer Docker Desktop, puis `.\scripts\cloud-up.ps1` et `.\scripts\cloud-publish.ps1` (réactive le CD).
+2. Sinon, réactiver seulement le CD : `gh variable set CLOUD_DEPLOY --body true --repo Badr0h/atlasMaint`
+3. Vérifier : `https://recette.<IP>.nip.io/api/health` doit répondre `UP`.
+4. Fusionner les PR #3 et #4 (`gh pr merge 3 --merge --admin`) : recette et dev se déploient.
+5. Production : GitHub → Actions → CD → *Run workflow* (`deploy`, `prod`), puis approuver.
+6. Chronométrer un retour arrière cloud (même écran, action `rollback`).
+
+## Reste à faire ensuite
+
+- Ajouter au rapport les preuves du déploiement automatique, du retour arrière cloud et des captures cloud.
+- Rejouer `platform-down.ps1` puis `platform-up.ps1` (détruit le cluster local et ses données : accord requis).
+- Fusionner `docs/reprise` dans `main` (PR).
+- GitHub → Settings → Applications : limiter l'application SonarCloud au seul dépôt `atlasMaint`.
+- Remarques SonarCloud à regarder si on touche au métier : risque de `NullPointerException` dans `PreventiveService.java:85`.
+- Après la soutenance : `.\scripts\cloud-down.ps1` (coût zéro).
+
+## À savoir
+
+- Coût : VM allumée environ 2,5 $ par jour ; éteinte, seuls les disques et l'IP sont facturés (estimations, à vérifier sur le portail Azure, crédit étudiant de 100 $).
+- `infra/secrets/` (ignoré par Git) : mots de passe Grafana (`grafana-password.txt` en local, `grafana-password-azure.txt` sur Azure), clé SSH et kubeconfigs. Ne pas supprimer ni commiter.
+- Si la fenêtre de `az login` n'apparaît pas : `$env:AZURE_CORE_ENABLE_BROKER_ON_WINDOWS = 'false'` avant `az login`.
+- Le plan gratuit de SonarCloud n'analyse que `main` et les pull requests.
+- La plateforme locale est arrêtée, données conservées. Pour la relancer (Docker Desktop démarré) : `docker compose start`, `k3d cluster start atlasmaint`, `docker start atlasmaint-tfstate`.
+
+## Prompt pour un nouveau chat
+
+> Lis `HANDOFF.md`, puis reprends le DevOps d'AtlasMaint à l'étape « Reprendre, dans l'ordre ». Demande mon accord avant toute action payante ou destructive.
 
 ---
 

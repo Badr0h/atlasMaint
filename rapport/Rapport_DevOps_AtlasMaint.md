@@ -17,10 +17,10 @@ Ce rapport distingue trois états : **Fait** (exécuté et vérifié), **Partiel
 | Livrable | Critère d'acceptation | État | Preuve ou manque |
 |---|---|---|---|
 | Dépôt Git structuré | Branches protégées, README, historique clair | Fait | `main`, `recette`, `develop` : pull request, 1 revue et contrôles obligatoires |
-| Pipeline CI/CD | Exécution automatique, tests et scans réussis | Partiel | CI verte ; CD vers le cloud préparé, pas encore exécuté |
-| Code d'infrastructure | Recréation complète en une commande | Partiel | `platform-up.ps1` exécuté sur le cluster existant ; destruction puis recréation non rejouée depuis les derniers changements |
-| Application déployée | Recette et production accessibles, rollback démontré | Partiel | Fait sur le cluster local ; aucun environnement public à ce jour |
-| Tableaux de bord et alertes | Indicateurs visibles, 3 alertes testées | Fait | Grafana et 3 alertes reçues par e-mail (cluster local) |
+| Pipeline CI/CD | Exécution automatique, tests et scans réussis | Partiel | CI verte sur `main` ; le CD s'est déclenché jusqu'à la validation production, sans déploiement automatique exécuté |
+| Code d'infrastructure | Recréation complète en une commande | Partiel | Plateforme Azure créée par `cloud-up.ps1` (terminée à la seconde exécution, après correction du script) ; destruction puis recréation non rejouée |
+| Application déployée | Recette et production accessibles, rollback démontré | Fait | Recette et prod vérifiées en ligne sur Azure le 31/12 (VM éteinte ensuite pour préserver le crédit) ; retour arrière mesuré en local |
+| Tableaux de bord et alertes | Indicateurs visibles, 3 alertes testées | Fait | Grafana et 3 alertes en local ; alerte `ApiDown` aussi reçue sur Azure |
 | Documentation et rapport | Guide, architecture, rapport final | Fait | `docs/devops/` et ce rapport |
 
 Pondération : pipeline et IaC 35 %, cloud et monitoring 30 %, sécurité 10 %, documentation 10 %, soutenance 15 %.
@@ -31,20 +31,20 @@ Pondération : pipeline et IaC 35 %, cloud et monitoring 30 %, sécurité 10 %, 
 |---|---|---|---|
 | CI-01 | Déclenchement push et pull request | `ci.yml` sur toutes les branches | Fait |
 | CI-02 | Compilation, tests, couverture | Maven + JaCoCo (seuil 40 %), Vitest (13 tests), lint et build | Fait |
-| CI-03 | Qualité de code | SonarCloud avec attente du quality gate ; jeton pas encore configuré | Préparé |
+| CI-03 | Qualité de code | SonarCloud sur les pull requests et `main`, avec attente du quality gate | Fait |
 | CI-04 | Image Docker versionnée | GHCR, tags SHA et branche, publiées après le scan Trivy | Fait |
-| CD-01 | Recette automatique, production manuelle | `cd.yml` et environnement GitHub `production` | Préparé |
+| CD-01 | Recette automatique, production manuelle | `cd.yml` et environnement GitHub `production` ; déclenchement vérifié jusqu'à la demande de validation | Partiel |
 | CD-02 | Retour arrière < 5 min | `kubectl rollout undo`, mesuré à 44 s en local | Fait |
-| IaC-01/02 | Réseau, cluster, stockage | Local : modules `network`, `cluster`, `storage`. Cloud : `azure-network`, `azure-vm` | Fait en local, préparé sur Azure |
-| IaC-03 | Ansible idempotent | `playbook.yml` : second passage sans changement. `cloud.yml` : jamais exécuté | Partiel |
+| IaC-01/02 | Réseau, cluster, stockage | Local : modules `network`, `cluster`, `storage`. Cloud : `azure-network`, `azure-vm`, disque de données | Fait |
+| IaC-03 | Ansible idempotent | `playbook.yml` et `cloud.yml` : second passage avec `changed=0` | Fait |
 | IaC-04 | Code versionné et modulaire | `infra/terraform/modules/` | Fait |
-| IaC-05 | État distant verrouillé | MinIO avec `use_lockfile` ; Azure Storage pour le cloud | Fait en local |
-| Cloud | Cloud public | VM Azure avec k3s | Préparé |
+| IaC-05 | État distant verrouillé | MinIO avec `use_lockfile` ; Azure Storage pour le cloud | Fait |
+| Cloud | Cloud public | VM Azure `Standard_B2ms` avec k3s, région Denmark East | Fait |
 | Conteneurs | Image légère, non-root, sans secret | Utilisateurs `atlas` et `101` | Fait |
 | Orchestration | Deployments, services, ingress, ConfigMaps, secrets | Overlays Kustomize dev, recette, prod | Fait |
 | Scalabilité | HPA et sondes | HPA CPU 70 %, sondes startup, readiness, liveness | Fait |
 | Monitoring | Métriques, logs, alertes | Prometheus, Grafana, Loki, Alertmanager, Mailpit | Fait |
-| SLO | Disponibilité 99,5 %, latence < 300 ms, détection < 5 min | Panneau 7 jours ; p95 mesuré de 43 à 177 ms ; détection en 83 s | Partiel : la disponibilité n'est pas démontrée sur la durée |
+| SLO | Disponibilité 99,5 %, latence < 300 ms, détection < 5 min | Panneau 7 jours ; p95 local de 43 à 177 ms ; détection en 83 s en local, 79 s sur Azure | Partiel : la disponibilité n'est pas démontrée sur la durée |
 
 ## 4. Architecture
 
@@ -79,6 +79,15 @@ Compose local reste inchangé : front sur le port 3000, API sur 8082, Postgres s
 | Alerte `ApiDown` | E-mail reçu 83 s après l'arrêt de l'API | 31/12 |
 | Retour arrière recette (API) | 44 s, puis login réussi | 31/12 |
 | Alertes `HighErrorRate` et `HighLatency` | E-mails reçus dans Mailpit | 30/12 |
+| Terraform Azure | 10 ressources créées ; second `apply` sans changement | 31/12 |
+| Ansible sur la VM, second passage | `ok=13`, `changed=0` | 31/12 |
+| Recette, prod et dev sur Azure | Page d'accueil 200, `/api/health` `UP` | 31/12 |
+| Monitoring sur Azure | Pods `Running`, 3 cibles API `up`, mémoire de la VM à 29 % | 31/12 |
+| Compte de déploiement GitHub | Déploiement simulé accepté ; lecture des Secrets refusée | 31/12 |
+| Alerte `ApiDown` sur Azure | E-mail reçu après 79 s | 31/12 |
+| SonarCloud, quality gate de la PR #2 et de `main` | OK ; 21 remarques sur le code existant (9 bugs, 8 vulnérabilités, 4 défauts de maintenabilité) | 31/12 |
+| CI sur `main` après fusion | Verte à la 2e tentative, [run 52975336287](https://github.com/Badr0h/atlasMaint/actions/runs/52975336287) : la 1re analyse SonarCloud n'avait pas de référence | 31/12 |
+| CD production | Run créé et en attente de validation, puis annulé à l'extinction de la VM | 31/12 |
 | Tests frontend | 13 sur 13 ; couverture de 5 % des lignes du frontend | 31/12 |
 
 ## 7. Captures
@@ -123,9 +132,12 @@ Compte de démonstration : `technicien@atlasmaint.local` / `AtlasMaint2026!`.
 
 ## 10. Limites et reste à faire
 
-- La plateforme Azure n'a pas encore été créée : Terraform est validé et la syntaxe Ansible vérifiée, rien de plus.
-- SonarCloud attend l'import du dépôt et le jeton `SONAR_TOKEN`.
+- La VM Azure est éteinte ; la rallumer avant la démonstration (`az vm start`). `cloud-down.ps1` la supprime définitivement.
+- Le déploiement automatique de recette et de production, et le retour arrière sur Azure, restent à exécuter.
+- Les remarques SonarCloud portent sur du code métier, hors périmètre de ce projet, et ne sont pas corrigées.
+- L'accès public est limité à une adresse IP et utilise des certificats auto-signés. Les captures de ce rapport viennent de la plateforme locale.
+- Le plan gratuit de SonarCloud n'analyse que `main` et les pull requests.
 - La recréation complète (`platform-down` puis `platform-up`) reste à rejouer.
 - La disponibilité de 99,5 % demande une observation sur plusieurs jours.
 - La couverture de tests du frontend est faible.
-- Certificats TLS auto-signés ; e-mails d'alerte capturés par Mailpit et non envoyés à une vraie boîte.
+- E-mails d'alerte capturés par Mailpit et non envoyés à une vraie boîte.
