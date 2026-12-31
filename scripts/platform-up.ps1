@@ -95,17 +95,26 @@ $images = @(
   "grafana/promtail:3.2.1"
 )
 foreach ($image in $images) {
-  docker image inspect $image *> $null
+  docker image inspect $image | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "Image absente : $image" }
-  $imported = $false
-  for ($attempt = 1; $attempt -le 3; $attempt++) {
-    k3d image import $image -c atlasmaint
-    if ($LASTEXITCODE -eq 0) { $imported = $true; break }
-    Write-Host "Import $image tentative $attempt échouée, nouvel essai."
-    Start-Sleep -Seconds 5
-  }
-  if (-not $imported) { throw "Import k3d impossible pour $image" }
 }
+
+# "k3d image import" annonce un succes meme quand il echoue (stockage containerd de Docker Desktop) :
+# on exporte la variante linux/amd64, on l'importe dans chaque noeud et on controle le code de sortie.
+$tar = Join-Path $env:TEMP "atlasmaint-images.tar"
+docker save --platform linux/amd64 -o $tar @images
+if ($LASTEXITCODE -ne 0) { throw "Export des images impossible." }
+$nodes = docker ps --filter "label=k3d.cluster=atlasmaint" --format "{{.Names}}" | Where-Object { $_ -match "-(server|agent)-\d+$" }
+if (-not $nodes) { throw "Aucun noeud k3d en cours d'execution." }
+foreach ($node in $nodes) {
+  Write-Host "Import des images dans $node"
+  docker cp $tar "${node}:/atlasmaint-images.tar"
+  if ($LASTEXITCODE -ne 0) { throw "Copie des images impossible vers $node" }
+  docker exec $node ctr -n k8s.io images import /atlasmaint-images.tar
+  if ($LASTEXITCODE -ne 0) { throw "Import des images impossible dans $node" }
+  docker exec $node rm /atlasmaint-images.tar
+}
+Remove-Item $tar -Force
 
 Write-Host "== Secrets et TLS =="
 $jwt = New-RandomSecret -Length 48
