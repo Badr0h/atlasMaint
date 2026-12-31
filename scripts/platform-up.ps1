@@ -19,10 +19,12 @@ function Wait-Http($url, $seconds = 120) {
 }
 
 Refresh-Path
+. (Join-Path $PSScriptRoot "secrets.ps1")
 
 Write-Host "== MinIO S3 (état Terraform distant persistant) =="
 $store = docker ps -a --filter "name=^atlasmaint-tfstate$" --format "{{.Names}}"
 docker volume create atlasmaint-tfstate-data | Out-Null
+$minioEnv = Initialize-StateStoreEnv
 if ($store) {
   $image = docker inspect -f "{{.Config.Image}}" atlasmaint-tfstate
   if ($image -notmatch "minio") {
@@ -31,7 +33,7 @@ if ($store) {
   }
 }
 if (-not $store) {
-  docker run -d --name atlasmaint-tfstate --user 0 -p 4566:9000 -e MINIO_ROOT_USER=atlasmaint -e MINIO_ROOT_PASSWORD=atlasmaint-tfstate -v atlasmaint-tfstate-data:/bitnami/minio/data bitnamilegacy/minio:latest | Out-Null
+  docker run -d --name atlasmaint-tfstate --user 0 -p 127.0.0.1:4566:9000 --env-file $minioEnv -v atlasmaint-tfstate-data:/bitnami/minio/data bitnamilegacy/minio:latest | Out-Null
 } elseif ((docker inspect -f "{{.State.Running}}" atlasmaint-tfstate) -ne "true") {
   docker start atlasmaint-tfstate | Out-Null
 }
@@ -66,16 +68,14 @@ docker run --rm `
   --add-host=host.docker.internal:host-gateway `
   atlasmaint-ansible:local `
   playbook.yml -i inventory.ini
-kubectl --context k3d-atlasmaint wait --for=condition=Ready node --all --timeout=180s
-kubectl --context k3d-atlasmaint -n kube-system get deploy metrics-server
-$monitoringNs = kubectl --context k3d-atlasmaint get ns monitoring --ignore-not-found -o name
-if (-not $monitoringNs) { kubectl --context k3d-atlasmaint create namespace monitoring }
+if ($LASTEXITCODE -ne 0) { Remove-Item $ansibleKube -Force; throw "Ansible a echoue." }
+Remove-Item $ansibleKube -Force
 
 Write-Host "== Images =="
 docker build -t atlasmaint-api:local ./backend
+if ($LASTEXITCODE -ne 0) { throw "Construction de l'image API impossible." }
 docker build -t atlasmaint-frontend:local ./frontend
-docker tag atlasmaint-api:local atlasmaint-api:local
-docker tag atlasmaint-frontend:local atlasmaint-frontend:local
+if ($LASTEXITCODE -ne 0) { throw "Construction de l'image frontend impossible." }
 docker pull pgvector/pgvector:pg17
 docker pull grafana/grafana:11.3.1
 docker pull axllent/mailpit:v1.21.8
@@ -84,8 +84,6 @@ docker pull prom/alertmanager:v0.27.0
 docker pull grafana/loki:3.2.1
 docker pull grafana/promtail:3.2.1
 $images = @(
-  "atlasmaint-api:local",
-  "atlasmaint-frontend:local",
   "atlasmaint-api:local",
   "atlasmaint-frontend:local",
   "pgvector/pgvector:pg17",
@@ -97,6 +95,8 @@ $images = @(
   "grafana/promtail:3.2.1"
 )
 foreach ($image in $images) {
+  docker image inspect $image *> $null
+  if ($LASTEXITCODE -ne 0) { throw "Image absente : $image" }
   $imported = $false
   for ($attempt = 1; $attempt -le 3; $attempt++) {
     k3d image import $image -c atlasmaint
@@ -108,8 +108,8 @@ foreach ($image in $images) {
 }
 
 Write-Host "== Secrets et TLS =="
-$jwt = -join ((48..57 + 65..90 + 97..122) | Get-Random -Count 48 | ForEach-Object { [char]$_ })
-$pgPass = -join ((48..57 + 65..90 + 97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })
+$jwt = New-RandomSecret -Length 48
+$pgPass = New-RandomSecret -Length 24
 foreach ($envName in @("dev", "recette", "prod")) {
   $ns = "atlasmaint-$envName"
   kubectl --context k3d-atlasmaint create namespace $ns --dry-run=client -o yaml | kubectl apply -f -
@@ -126,18 +126,26 @@ foreach ($envName in @("dev", "recette", "prod")) {
   }
 }
 
-$tlsDir = Join-Path $root "infra/secrets"
-New-Item -ItemType Directory -Force -Path $tlsDir | Out-Null
+$grafanaPassword = Get-OrCreateSecretFile -Name "grafana-password.txt"
+kubectl --context k3d-atlasmaint -n monitoring create secret generic grafana-admin `
+  --from-literal=password=$grafanaPassword --dry-run=client -o yaml | kubectl --context k3d-atlasmaint apply -f -
+
+$tlsDir = Get-AtlasMaintSecretsDir
 $openssl = "C:\Program Files\Git\usr\bin\openssl.exe"
 if (-not (Test-Path $openssl)) { $openssl = "openssl" }
 foreach ($pair in @(
     @{ ns = "atlasmaint-dev"; host = "dev.atlasmaint.local" },
     @{ ns = "atlasmaint-recette"; host = "recette.atlasmaint.local" },
-    @{ ns = "atlasmaint-prod"; host = "prod.atlasmaint.local" }
+    @{ ns = "atlasmaint-prod"; host = "prod.atlasmaint.local" },
+    @{ ns = "monitoring"; host = "grafana.atlasmaint.local" }
   )) {
   $crt = Join-Path $tlsDir "$($pair.ns).crt"
   $key = Join-Path $tlsDir "$($pair.ns).key"
-  & $openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout $key -out $crt -subj "/CN=$($pair.host)" | Out-Null
+  $san = "DNS:$($pair.host)"
+  if ($pair.ns -eq "monitoring") {
+    $san = "DNS:grafana.atlasmaint.local,DNS:mailpit.atlasmaint.local,DNS:prometheus.atlasmaint.local"
+  }
+  & $openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout $key -out $crt -subj "/CN=$($pair.host)" -addext "subjectAltName=$san" | Out-Null
   kubectl --context k3d-atlasmaint -n $pair.ns create secret tls atlasmaint-tls --cert=$crt --key=$key --dry-run=client -o yaml | kubectl apply -f -
 }
 
@@ -146,6 +154,7 @@ kubectl --context k3d-atlasmaint apply -k k8s/overlays/dev
 kubectl --context k3d-atlasmaint apply -k k8s/overlays/recette
 kubectl --context k3d-atlasmaint apply -k k8s/overlays/prod
 kubectl --context k3d-atlasmaint apply -k k8s/monitoring
+if ($LASTEXITCODE -ne 0) { throw "Deploiement du monitoring impossible." }
 
 foreach ($ns in @("atlasmaint-dev", "atlasmaint-recette", "atlasmaint-prod")) {
   kubectl --context k3d-atlasmaint -n $ns rollout status deployment/postgres --timeout=180s
@@ -162,4 +171,5 @@ Write-Host "Recette : http://localhost:30081"
 Write-Host "Prod    : http://localhost:30082"
 Write-Host "Dev     : http://localhost:30080"
 Write-Host "Ingress : http://localhost:9080 (Host: recette.atlasmaint.local / prod.atlasmaint.local)"
+Write-Host "Grafana : http://localhost:9100 (admin, mot de passe dans infra/secrets/grafana-password.txt)"
 Write-Host "Compose local inchangé : http://localhost:3000"

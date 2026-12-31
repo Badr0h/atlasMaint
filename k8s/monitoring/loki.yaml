@@ -43,8 +43,16 @@ spec:
       labels:
         app: loki
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
       containers:
         - name: loki
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           image: grafana/loki:3.2.1
           args: ["-config.file=/etc/loki/loki.yml"]
           ports:

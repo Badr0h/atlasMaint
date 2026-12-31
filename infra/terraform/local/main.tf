@@ -1,12 +1,11 @@
 terraform {
   required_version = ">= 1.6.0"
+  # Identifiants lus dans AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (scripts/secrets.ps1).
   backend "s3" {
     bucket                      = "atlasmaint-tfstate"
     key                         = "local/terraform.tfstate"
     region                      = "us-east-1"
     endpoints                   = { s3 = "http://127.0.0.1:4566" }
-    access_key                  = "atlasmaint"
-    secret_key                  = "atlasmaint-tfstate"
     skip_credentials_validation = true
     skip_metadata_api_check     = true
     skip_region_validation      = true

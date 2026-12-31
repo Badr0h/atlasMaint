@@ -1,3 +1,5 @@
-location    = "francecentral"
-prefix      = "atlasmaint"
-environment = "recette"
+location       = "denmarkeast"
+prefix         = "atlasmaint"
+vm_size        = "Standard_B2ms"
+admin_cidr     = "203.0.113.10/32"
+ssh_public_key = "ssh-ed25519 AAAA... atlas"

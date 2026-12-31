@@ -11,6 +11,7 @@ data:
       smtp_require_tls: false
     route:
       receiver: email
+      group_by: [alertname, instance]
       group_wait: 10s
       group_interval: 30s
       repeat_interval: 1h
@@ -35,8 +36,16 @@ spec:
       labels:
         app: alertmanager
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
       containers:
         - name: alertmanager
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           image: prom/alertmanager:v0.27.0
           args:
             - --config.file=/etc/alertmanager/alertmanager.yml
@@ -69,6 +78,17 @@ spec:
     - port: 9093
       targetPort: 9093
 ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mailpit-data
+  namespace: monitoring
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -87,9 +107,15 @@ spec:
       containers:
         - name: mailpit
           image: axllent/mailpit:v1.21.8
+          env:
+            - name: MP_DATABASE
+              value: /data/mailpit.db
           ports:
             - containerPort: 1025
             - containerPort: 8025
+          volumeMounts:
+            - name: data
+              mountPath: /data
           resources:
             requests:
               cpu: 10m
@@ -97,6 +123,10 @@ spec:
             limits:
               cpu: 100m
               memory: 64Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mailpit-data
 ---
 apiVersion: v1
 kind: Service
