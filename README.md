@@ -147,6 +147,7 @@ Guides : [`docs/devops/GUIDE_INSTALLATION.md`](docs/devops/GUIDE_INSTALLATION.md
 | [`bi/README.md`](bi/README.md) | Power BI (vues étoile, rôle `atlas_bi`, mesures DAX) |
 | [`docs/devops/`](docs/devops/) | CI/CD, IaC, Kubernetes, monitoring |
 | [`rapport/Rapport_DevOps_AtlasMaint.md`](rapport/Rapport_DevOps_AtlasMaint.md) | Rapport projet DevOps |
+| [`rapport/Rapport_DevOps_AtlasMaint.pdf`](rapport/Rapport_DevOps_AtlasMaint.pdf) | Rapport DevOps PDF |
 | `corpus/atlasdc/` | Corpus AtlasDC (procédures PDF/DOCX + guides `.md` indexés par l'assistant) |
 
 Identité visuelle : graphite `#1E2628`, pétrole `#1D5C5A`, toile `#EEF0EF`, Archivo auto-hébergée (`frontend/src/tokens.ts`). Le menu permanent fait 232 px. Le rail de redondance est dans la barre du haut. L'entrée de menu du stock s'appelle **Pièces**.

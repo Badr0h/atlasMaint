@@ -38,7 +38,8 @@ Accès :
 | Dev | http://localhost:30080 |
 | Recette | http://localhost:30081 |
 | Prod | http://localhost:30082 |
-| Ingress | http://localhost:9080 avec Host `recette.atlasmaint.local` |
+| Ingress HTTP | http://localhost:9080 avec Host `recette.atlasmaint.local` |
+| Ingress HTTPS | https://localhost:9443 avec Host `recette.atlasmaint.local` |
 | Grafana | http://localhost:9100 ou Ingress `grafana.atlasmaint.local` |
 | Mailpit | http://localhost:9101 ou Ingress `mailpit.atlasmaint.local` |
 
