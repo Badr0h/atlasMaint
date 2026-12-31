@@ -5,6 +5,25 @@ function Assert-Success([string]$Step) {
   if ($LASTEXITCODE -ne 0) { throw "$Step : echec (code $LASTEXITCODE)." }
 }
 
+# Une coupure reseau pendant "apply" laisse l'etat dans errored.tfstate : on le renvoie, puis on reprend.
+function Invoke-TerraformApply {
+  foreach ($attempt in 1..3) {
+    if (Test-Path "errored.tfstate") {
+      terraform state push errored.tfstate
+      if ($LASTEXITCODE -eq 0) { Remove-Item "errored.tfstate" }
+    }
+    if (-not (Test-Path "errored.tfstate")) {
+      terraform apply -auto-approve -input=false
+      if ($LASTEXITCODE -eq 0) { return }
+    }
+    if ($attempt -lt 3) {
+      Write-Warning "terraform apply : tentative $attempt en echec, nouvel essai dans 30 secondes."
+      Start-Sleep -Seconds 30
+    }
+  }
+  throw "terraform apply : echec apres 3 tentatives."
+}
+
 function Initialize-CloudEnv {
   param([string]$Location = "denmarkeast")
 
