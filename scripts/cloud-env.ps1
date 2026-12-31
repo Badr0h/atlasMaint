@@ -58,10 +58,18 @@ function Initialize-CloudEnv {
   $env:TF_VAR_ssh_public_key = (Get-Content "$key.pub" -Raw).Trim()
   $env:TF_VAR_admin_cidr = (Invoke-RestMethod "https://api.ipify.org").Trim() + "/32"
 
-  terraform init -input=false -reconfigure `
-    -backend-config="resource_group_name=$stateRg" `
-    -backend-config="storage_account_name=$stateAccount" `
-    -backend-config="container_name=tfstate" `
-    -backend-config="key=cloud.tfstate"
-  Assert-Success "terraform init"
+  # "init" interroge le registre Terraform : on reessaie s'il ne repond pas.
+  foreach ($attempt in 1..3) {
+    terraform init -input=false -reconfigure `
+      -backend-config="resource_group_name=$stateRg" `
+      -backend-config="storage_account_name=$stateAccount" `
+      -backend-config="container_name=tfstate" `
+      -backend-config="key=cloud.tfstate"
+    if ($LASTEXITCODE -eq 0) { return }
+    if ($attempt -lt 3) {
+      Write-Warning "terraform init : tentative $attempt en echec, nouvel essai dans 30 secondes."
+      Start-Sleep -Seconds 30
+    }
+  }
+  throw "terraform init : echec apres 3 tentatives."
 }
