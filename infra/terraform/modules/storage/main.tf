@@ -19,7 +19,7 @@ resource "terraform_data" "state_store" {
       $running = docker ps -a --filter "name=^${var.name}$" --format "{{.Names}}"
       docker volume create ${var.name}-data | Out-Null
       if (-not $running) {
-        docker run -d --name ${var.name} --user 0 -p 4566:9000 -e MINIO_ROOT_USER=atlasmaint -e MINIO_ROOT_PASSWORD=atlasmaint-tfstate -v ${var.name}-data:/bitnami/minio/data bitnamilegacy/minio:latest
+        docker run -d --name ${var.name} --user 0 -p 127.0.0.1:4566:9000 -e MINIO_ROOT_USER -e MINIO_ROOT_PASSWORD -v ${var.name}-data:/bitnami/minio/data bitnamilegacy/minio:latest
       } elseif ((docker inspect -f "{{.State.Running}}" ${var.name}) -ne "true") {
         docker start ${var.name} | Out-Null
       }

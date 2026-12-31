@@ -1,4 +1,27 @@
-# AtlasMaint — handoff (7 décembre 2026)
+# AtlasMaint — handoff DevOps (31 décembre 2026)
+
+## Fait
+- CI sur toutes les branches, tests frontend, validation IaC, images publiées après le scan.
+- Code du déploiement cloud (Azure, k3s) et du CD. **Jamais exécuté sur Azure.**
+- Mots de passe Grafana et MinIO générés ; alertes groupées par nom ; disponibilité sur 7 jours.
+- `develop` protégée comme `main` et `recette`.
+- Rapport et `docs/devops/` alignés ; le PDF se génère depuis le Markdown (`python rapport/build_devops_pdf.py`).
+
+## Reste
+1. `az login`, puis `./scripts/cloud-up.ps1` (payant) et `./scripts/cloud-publish.ps1`.
+2. SonarCloud : importer le dépôt, désactiver l'analyse automatique, définir `SONAR_TOKEN`.
+3. Rejouer `platform-down.ps1` puis `platform-up.ps1` (détruit le cluster local et ses données).
+4. Reprendre les captures et les preuves après le déploiement cloud.
+5. Avant la soutenance : détruire la VM si elle n'est plus utile (`./scripts/cloud-down.ps1`).
+
+## Pièges
+- Docker Desktop doit être démarré avant `platform-up.ps1`.
+- `infra/secrets/` contient les mots de passe et le kubeconfig Azure : ne jamais le commiter.
+- Si l'adresse IP publique du poste change, relancer `cloud-up.ps1`.
+
+---
+
+# Historique (7 décembre 2026, état applicatif)
 
 Document de reprise. Le produit est utilisable de bout en bout.
 **Contexte IA complet du projet (tout comprendre sans autre fichier)** → [`ATLASMAINT_BRAIN.md`](ATLASMAINT_BRAIN.md).

@@ -54,3 +54,6 @@ k8s/**/secret.generated.yaml
 k8s/**/tls.crt
 k8s/**/tls.key
 monitoring/data/
+
+# Couverture frontend
+frontend/coverage/

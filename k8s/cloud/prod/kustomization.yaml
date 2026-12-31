@@ -1,0 +1,45 @@
+# Variante cloud de l'environnement prod : images GHCR et Ingress public.
+# IMAGE_TAG et PUBLIC_IP sont remplaces au deploiement (cd.yml, scripts/cloud-up.ps1).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../overlays/prod
+patches:
+  # Le namespace est cree une fois par scripts/cloud-up.ps1, pas par le deploiement continu.
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: atlasmaint-prod
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: frontend-nodeport
+        namespace: atlasmaint-prod
+  - target:
+      kind: Ingress
+      name: atlasmaint
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: prod.PUBLIC_IP.nip.io
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: prod.PUBLIC_IP.nip.io
+  - target:
+      kind: ConfigMap
+      name: atlasmaint-config
+    patch: |-
+      - op: replace
+        path: /data/CORS_ORIGINS
+        value: https://prod.PUBLIC_IP.nip.io,http://prod.PUBLIC_IP.nip.io
+images:
+  - name: atlasmaint-api
+    newName: ghcr.io/badr0h/atlasmaint-api
+    newTag: IMAGE_TAG
+  - name: atlasmaint-frontend
+    newName: ghcr.io/badr0h/atlasmaint-frontend
+    newTag: IMAGE_TAG

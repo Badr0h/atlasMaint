@@ -3,7 +3,15 @@ kind: Ingress
 metadata:
   name: monitoring
   namespace: monitoring
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
 spec:
+  tls:
+    - hosts:
+        - grafana.atlasmaint.local
+        - mailpit.atlasmaint.local
+        - prometheus.atlasmaint.local
+      secretName: atlasmaint-tls
   rules:
     - host: grafana.atlasmaint.local
       http:

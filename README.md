@@ -120,16 +120,18 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) exécute tests, couverture, sc
 Branches : `develop` (intégration), `recette` (préproduction), `main` (production).
 
 ```powershell
-./scripts/platform-up.ps1    # cluster k3d + 3 environnements + monitoring
+./scripts/platform-up.ps1    # local : cluster k3d + 3 environnements + monitoring
 ./scripts/platform-down.ps1  # détruit uniquement la plateforme IaC/K8s
 ./scripts/rollback.ps1 -Environment prod
+./scripts/cloud-up.ps1       # Azure (payant) : VM + k3s + 3 environnements
+./scripts/cloud-down.ps1     # détruit la plateforme Azure
 ```
 
 | Surface | URL |
 |---------|-----|
 | Recette | http://localhost:30081 |
 | Prod | http://localhost:30082 |
-| Grafana | http://localhost:9100 ou Ingress `grafana.atlasmaint.local` |
+| Grafana | http://localhost:9100 ou Ingress `grafana.atlasmaint.local` (mot de passe : `infra/secrets/grafana-password.txt`) |
 | Mailpit | http://localhost:9101 ou Ingress `mailpit.atlasmaint.local` |
 
 Guides : [`docs/devops/GUIDE_INSTALLATION.md`](docs/devops/GUIDE_INSTALLATION.md), [`docs/devops/ARCHITECTURE.md`](docs/devops/ARCHITECTURE.md), [`docs/devops/RUNBOOK.md`](docs/devops/RUNBOOK.md).
@@ -147,6 +149,7 @@ Guides : [`docs/devops/GUIDE_INSTALLATION.md`](docs/devops/GUIDE_INSTALLATION.md
 | [`bi/README.md`](bi/README.md) | Power BI (vues étoile, rôle `atlas_bi`, mesures DAX) |
 | [`docs/devops/`](docs/devops/) | CI/CD, IaC, Kubernetes, monitoring |
 | [`rapport/Rapport_DevOps_AtlasMaint.md`](rapport/Rapport_DevOps_AtlasMaint.md) | Rapport projet DevOps |
+| [`rapport/Rapport_DevOps_AtlasMaint.pdf`](rapport/Rapport_DevOps_AtlasMaint.pdf) | Rapport DevOps PDF |
 | `corpus/atlasdc/` | Corpus AtlasDC (procédures PDF/DOCX + guides `.md` indexés par l'assistant) |
 
 Identité visuelle : graphite `#1E2628`, pétrole `#1D5C5A`, toile `#EEF0EF`, Archivo auto-hébergée (`frontend/src/tokens.ts`). Le menu permanent fait 232 px. Le rail de redondance est dans la barre du haut. L'entrée de menu du stock s'appelle **Pièces**.

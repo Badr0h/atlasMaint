@@ -1,5 +1,9 @@
 terraform {
   required_version = ">= 1.6.0"
+
+  # Etat distant verrouille par bail de blob. Les valeurs sont passees par scripts/cloud-up.ps1.
+  backend "azurerm" {}
+
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
@@ -12,76 +16,36 @@ provider "azurerm" {
   features {}
 }
 
-variable "location" {
-  type    = string
-  default = "francecentral"
-}
-
-variable "prefix" {
-  type    = string
-  default = "atlasmaint"
-}
-
-variable "environment" {
-  type    = string
-  default = "recette"
+locals {
+  name = "${var.prefix}-cloud"
+  tags = { project = var.prefix, managed_by = "terraform" }
 }
 
 resource "azurerm_resource_group" "this" {
-  name     = "${var.prefix}-${var.environment}-rg"
+  name     = "${local.name}-rg"
   location = var.location
+  tags     = local.tags
 }
 
-resource "azurerm_virtual_network" "this" {
-  name                = "${var.prefix}-${var.environment}-vnet"
+module "network" {
+  source              = "../modules/azure-network"
+  name                = local.name
   location            = azurerm_resource_group.this.location
   resource_group_name = azurerm_resource_group.this.name
-  address_space       = ["10.40.0.0/16"]
+  admin_cidr          = var.admin_cidr
+  tags                = local.tags
 }
 
-resource "azurerm_subnet" "aks" {
-  name                 = "aks"
-  resource_group_name  = azurerm_resource_group.this.name
-  virtual_network_name = azurerm_virtual_network.this.name
-  address_prefixes     = ["10.40.1.0/24"]
-}
-
-resource "azurerm_kubernetes_cluster" "this" {
-  name                = "${var.prefix}-${var.environment}-aks"
+module "vm" {
+  source              = "../modules/azure-vm"
+  name                = local.name
   location            = azurerm_resource_group.this.location
   resource_group_name = azurerm_resource_group.this.name
-  dns_prefix          = "${var.prefix}${var.environment}"
-
-  default_node_pool {
-    name           = "system"
-    node_count     = 1
-    vm_size        = "Standard_B2s"
-    vnet_subnet_id = azurerm_subnet.aks.id
-  }
-
-  identity {
-    type = "SystemAssigned"
-  }
-
-  network_profile {
-    network_plugin = "azure"
-  }
-}
-
-resource "azurerm_storage_account" "tfstate" {
-  name                     = substr(replace("${var.prefix}${var.environment}tf", "-", ""), 0, 24)
-  resource_group_name      = azurerm_resource_group.this.name
-  location                 = azurerm_resource_group.this.location
-  account_tier             = "Standard"
-  account_replication_type = "LRS"
-  min_tls_version          = "TLS1_2"
-}
-
-output "kube_config" {
-  value     = azurerm_kubernetes_cluster.this.kube_config_raw
-  sensitive = true
-}
-
-output "cluster_name" {
-  value = azurerm_kubernetes_cluster.this.name
+  subnet_id           = module.network.subnet_id
+  public_ip_id        = module.network.public_ip_id
+  vm_size             = var.vm_size
+  admin_username      = var.admin_username
+  ssh_public_key      = var.ssh_public_key
+  data_disk_gb        = var.data_disk_gb
+  tags                = local.tags
 }
