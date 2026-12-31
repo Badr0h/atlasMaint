@@ -111,8 +111,6 @@ Compose local reste inchangé : front sur le port 3000, API sur 8082, Postgres s
 
 ![Mailpit : alertes déclenchées et résolues.](captures/devops/mailpit.png)
 
-![Mailpit : recherche HighErrorRate.](captures/devops/mailpit-higherrorrate.png)
-
 ## 8. Accès et commandes
 
 | Surface | URL ou commande |

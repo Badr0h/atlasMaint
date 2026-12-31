@@ -11,7 +11,8 @@ spec:
   maxReplicas: 2
   behavior:
     scaleUp:
-      stabilizationWindowSeconds: 420
+      # Les pods non prets sont ignores par le HPA : le pic CPU du demarrage Java ne compte pas.
+      stabilizationWindowSeconds: 120
       policies:
         - type: Pods
           value: 1
