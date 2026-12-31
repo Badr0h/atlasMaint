@@ -102,8 +102,9 @@ jobs:
         with:
           name: frontend-coverage
           path: frontend/coverage
+      # Le plan gratuit n'analyse que main et les pull requests.
       - name: SonarCloud (bloque si la quality gate échoue)
-        if: env.SONAR_TOKEN != ''
+        if: env.SONAR_TOKEN != '' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
         uses: SonarSource/sonarqube-scan-action@v9.0.0
         with:
           args: -Dsonar.qualitygate.wait=true
