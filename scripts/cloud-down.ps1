@@ -1,6 +1,6 @@
 # Detruit la plateforme cloud (la VM ne coute plus rien). L'etat Terraform est conserve.
 param(
-  [string]$Location = "francecentral",
+  [string]$Location = "denmarkeast",
   [string]$Repo = "Badr0h/atlasMaint"
 )
 

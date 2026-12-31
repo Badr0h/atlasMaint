@@ -6,7 +6,7 @@ function Assert-Success([string]$Step) {
 }
 
 function Initialize-CloudEnv {
-  param([string]$Location = "francecentral")
+  param([string]$Location = "denmarkeast")
 
   $account = az account show -o json | ConvertFrom-Json
   Assert-Success "az account show (lancez 'az login')"

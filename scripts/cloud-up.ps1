@@ -1,10 +1,12 @@
 # Cree la plateforme cloud complete en une commande : Terraform, Ansible (k3s), puis les trois environnements.
 param(
-  [string]$Location = "francecentral",
+  [string]$Location = "denmarkeast",
   [switch]$PublishToGitHub
 )
 
 $ErrorActionPreference = "Stop"
+$OutputEncoding = New-Object Text.UTF8Encoding $false
+[Console]::OutputEncoding = $OutputEncoding
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 . (Join-Path $PSScriptRoot "cloud-env.ps1")

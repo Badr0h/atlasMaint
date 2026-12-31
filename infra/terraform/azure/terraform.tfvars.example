@@ -1,4 +1,4 @@
-location       = "francecentral"
+location       = "denmarkeast"
 prefix         = "atlasmaint"
 vm_size        = "Standard_B2ms"
 admin_cidr     = "203.0.113.10/32"

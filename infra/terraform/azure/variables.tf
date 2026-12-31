@@ -1,6 +1,6 @@
 variable "location" {
   type    = string
-  default = "francecentral"
+  default = "denmarkeast"
 }
 
 variable "prefix" {

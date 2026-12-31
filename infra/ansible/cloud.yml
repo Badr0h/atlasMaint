@@ -96,7 +96,7 @@
       ansible.builtin.copy:
         dest: "{{ kubeconfig_out }}"
         mode: "0600"
-        content: "{{ kubeconfig.content | b64decode | replace('127.0.0.1', ansible_host) | replace('default', 'atlasmaint-azure') }}"
+        content: "{{ kubeconfig.content | b64decode | replace('127.0.0.1', hostvars[inventory_hostname].ansible_host) | replace('default', 'atlasmaint-azure') }}"
       delegate_to: localhost
       become: false
       no_log: true
