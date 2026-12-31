@@ -1,0 +1,54 @@
+name: Rollback
+
+# Revient a la version precedente d'un environnement cloud (objectif : moins de 5 minutes).
+# Actions -> Rollback -> Run workflow -> choisir l'environnement.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environnement
+        required: true
+        default: recette
+        type: choice
+        options: [dev, recette, prod]
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    if: vars.CLOUD_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # L'environnement production exige une validation manuelle, comme pour un deploiement.
+    environment: ${{ inputs.environment == 'prod' && 'production' || inputs.environment }}
+    # Meme groupe que le CD : jamais un deploiement et un retour arriere en meme temps.
+    concurrency:
+      group: cd-${{ inputs.environment }}
+    env:
+      NAMESPACE: atlasmaint-${{ inputs.environment }}
+    steps:
+      - name: Kubeconfig
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          test -n "$KUBE_CONFIG" || { echo "::error::Secret KUBE_CONFIG absent."; exit 1; }
+          install -m 700 -d "$HOME/.kube"
+          echo "$KUBE_CONFIG" | base64 -d > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+
+      - name: Retour arriere
+        run: |
+          images() {
+            kubectl -n "$NAMESPACE" get deployment api frontend \
+              -o jsonpath='{range .items[*]}{.metadata.name}: {.spec.template.spec.containers[0].image}{"\n"}{end}'
+          }
+          { echo "### Retour arriere $NAMESPACE"; echo "Avant :"; images; } | tee -a "$GITHUB_STEP_SUMMARY"
+          start=$(date +%s)
+          for deployment in api frontend; do
+            kubectl -n "$NAMESPACE" rollout undo "deployment/$deployment"
+          done
+          for deployment in api frontend; do
+            kubectl -n "$NAMESPACE" rollout status "deployment/$deployment" --timeout=280s
+          done
+          { echo "Apres :"; images; echo "Termine en $(( $(date +%s) - start )) s."; } | tee -a "$GITHUB_STEP_SUMMARY"

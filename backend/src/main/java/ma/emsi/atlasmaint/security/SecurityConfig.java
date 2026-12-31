@@ -63,8 +63,12 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((request, response, authException) ->
-                                writeError(response, resolveUnauthorizedStatus(), authException.getMessage()))
+                        // Message fixe : le détail de l'exception n'est jamais renvoyé au client.
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            HttpStatus status = resolveUnauthorizedStatus();
+                            writeError(response, status,
+                                    status == HttpStatus.FORBIDDEN ? "Accès refusé" : "Authentification requise");
+                        })
                         .accessDeniedHandler((request, response, accessDeniedException) ->
                                 writeError(response, HttpStatus.FORBIDDEN, "Accès refusé"))
                 )

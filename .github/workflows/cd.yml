@@ -1,6 +1,7 @@
 name: CD
 
 # develop -> dev, recette -> recette, main -> production (validation manuelle).
+# Retour arriere : workflow Rollback (rollback.yml).
 # Actif quand la variable CLOUD_DEPLOY vaut true (scripts/cloud-publish.ps1).
 on:
   workflow_run:
@@ -9,12 +10,6 @@ on:
     branches: [develop, recette, main]
   workflow_dispatch:
     inputs:
-      action:
-        description: Action
-        required: true
-        default: deploy
-        type: choice
-        options: [deploy, rollback]
       environment:
         description: Environnement
         required: true
@@ -83,7 +78,6 @@ jobs:
           chmod 600 "$HOME/.kube/config"
 
       - name: Deploiement
-        if: inputs.action != 'rollback'
         run: |
           kubectl kustomize "k8s/cloud/$TARGET" \
             | sed "s/IMAGE_TAG/$IMAGE_TAG/g; s/PUBLIC_IP/$PUBLIC_IP/g" \
@@ -95,15 +89,3 @@ jobs:
               exit 1
             fi
           done
-
-      - name: Retour arriere
-        if: inputs.action == 'rollback'
-        run: |
-          start=$(date +%s)
-          for deployment in api frontend; do
-            kubectl -n "$NAMESPACE" rollout undo "deployment/$deployment"
-          done
-          for deployment in api frontend; do
-            kubectl -n "$NAMESPACE" rollout status "deployment/$deployment" --timeout=280s
-          done
-          echo "Retour arriere termine en $(( $(date +%s) - start )) s." | tee -a "$GITHUB_STEP_SUMMARY"
