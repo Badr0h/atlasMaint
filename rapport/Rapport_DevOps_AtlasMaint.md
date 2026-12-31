@@ -1,96 +1,130 @@
-# Rapport projet DevOps individuel — AtlasMaint
+# Rapport DevOps — AtlasMaint
 
-**EMSI · Décembre 2026**  
-**Étudiant :** Badreddine Oussaih  
-**Formateur :** Said WAHID  
-**Dépôt :** https://github.com/Badr0h/atlasMaint  
-**Cahier des charges :** `Projet_DevOps_Individuel_EMSI.pdf`  
-**Livrable PDF :** [`Rapport_DevOps_AtlasMaint.pdf`](Rapport_DevOps_AtlasMaint.pdf)
+EMSI · Projet DevOps individuel · Décembre 2026
+Étudiant : Badreddine Oussaih
+Formateur : Said WAHID
+Dépôt : https://github.com/Badr0h/atlasMaint
+Dernière vérification : 31 décembre 2026
 
 ## 1. Objet
 
-Industrialiser AtlasMaint, GMAO de data center déjà livrée, sans ajouter de fonction métier : CI/CD, Infrastructure as Code, Kubernetes, monitoring et DevSecOps.
+Industrialiser AtlasMaint, une GMAO de data center déjà livrée, sans ajouter de fonction métier : CI/CD, Infrastructure as Code, Kubernetes, monitoring et DevSecOps.
 
-Vérification live du **30 décembre 2026, 20:35–20:40 UTC**.
+Ce rapport distingue trois états : **Fait** (exécuté et vérifié), **Partiel**, et **Préparé** (code écrit mais jamais exécuté sur la cible).
 
-## 2. Fiche d’évaluation du cahier des charges
+## 2. Fiche d'évaluation
 
-Tableau de la page 22 du CDC.
+| Livrable | Critère d'acceptation | État | Preuve ou manque |
+|---|---|---|---|
+| Dépôt Git structuré | Branches protégées, README, historique clair | Fait | `main`, `recette`, `develop` : pull request, 1 revue et contrôles obligatoires |
+| Pipeline CI/CD | Exécution automatique, tests et scans réussis | Partiel | CI verte ; CD vers le cloud préparé, pas encore exécuté |
+| Code d'infrastructure | Recréation complète en une commande | Partiel | `platform-up.ps1` exécuté sur le cluster existant ; destruction puis recréation non rejouée depuis les derniers changements |
+| Application déployée | Recette et production accessibles, rollback démontré | Partiel | Fait sur le cluster local ; aucun environnement public à ce jour |
+| Tableaux de bord et alertes | Indicateurs visibles, 3 alertes testées | Fait | Grafana et 3 alertes reçues par e-mail (cluster local) |
+| Documentation et rapport | Guide, architecture, rapport final | Fait | `docs/devops/` et ce rapport |
 
-| Livrable | Critère d’acceptation | État | Preuve |
-|----------|----------------------|------|--------|
-| Dépôt Git structuré | Branches protégées, README, historique de commits clair | Fait | `main` et `recette` : PR + 1 revue + checks CI. README section DevOps. Commits `docs`, `fix(ops)`, `fix(sec)`, `fix(ci)`. |
-| Pipeline CI/CD | Exécution automatique, tests et scans réussis | Fait | Workflow `CI` sur push et pull request. Dernier run vert complet : [52820737527](https://github.com/Badr0h/atlasMaint/actions/runs/52820737527). |
-| Code d’infrastructure | Recréation complète en une commande | Fait | `./scripts/platform-up.ps1` et `./scripts/platform-down.ps1`. Terraform + Ansible + k3d. |
-| Application déployée | Recette et production accessibles, rollback démontré | Fait | Recette `:30081`, prod `:30082`, logins 200. Rollback recette déjà mesuré en 102 s. |
-| Tableaux de bord et alertes | Indicateurs visibles, au moins 3 alertes testées | Fait | Grafana `AtlasMaint SRE` à 100 %. Mailpit : `ApiDown`, `HighErrorRate`, `HighLatency`. |
-| Documentation et rapport | Guide, architecture, rapport final | Fait | `docs/devops/*` + ce rapport + PDF. |
+Pondération : pipeline et IaC 35 %, cloud et monitoring 30 %, sécurité 10 %, documentation 10 %, soutenance 15 %.
 
-Pondération CDC : pipeline et IaC 35 % · cloud et monitoring 30 % · sécurité 10 % · documentation 10 % · soutenance 15 %.
+## 3. Exigences
 
-## 3. Couverture exigence par exigence
-
-| ID | Exigence | Réalisation |
-|----|----------|-------------|
-| CI-01 | Déclenchement push / merge request | `.github/workflows/ci.yml` sur `main`, `develop`, `recette` et `pull_request` |
-| CI-02 | Compilation, tests, couverture | `mvn -B verify` + JaCoCo, seuil 40 % ; lint et build frontend |
-| CI-03 | Qualité de code | SonarCloud si `SONAR_TOKEN`, sinon quality gate JaCoCo + lint/build |
-| CI-04 | Image Docker versionnée | GHCR `ghcr.io/badr0h/atlasmaint-api` et `atlasmaint-frontend`, tags `sha` et branche |
-| CD-01 | Recette auto, prod manuelle | Environment GitHub `recette` puis `production` avec revue |
-| CD-02 | Rollback < 5 min | `scripts/rollback.ps1` (`kubectl rollout undo`) |
-| IaC-01/02 | Terraform réseau, cluster, stockage | Modules `network`, `cluster`, `storage` ; module Azure AKS |
-| IaC-03 | Ansible idempotent | `infra/ansible/playbook.yml` |
-| IaC-04/05 | Modules, état distant verrouillé | Backend S3 MinIO, `use_lockfile` |
-| Cloud | Kubernetes | Cluster k3d de démonstration + Terraform AKS |
-| Conteneurs | Image légère, non-root, sans secret | API user `atlas` uid 100, frontend user `101` |
-| Orchestration | Deployments, services, ingress, ConfigMaps, secrets | Overlays Kustomize `dev` / `recette` / `prod` |
-| HPA / probes | Scalabilité et sondes | HPA CPU 70 %, readiness/liveness/startup |
-| 3 environnements | Isolation | Namespaces `atlasmaint-dev`, `atlasmaint-recette`, `atlasmaint-prod` |
-| Monitoring | Prometheus, Grafana, Loki, alertes e-mail | Stack `k8s/monitoring`, Mailpit |
-| Sécurité | SAST, secrets, Trivy, RBAC, NetworkPolicies, TLS | Gitleaks, CodeQL, Trivy CRITICAL bloquant |
+| ID | Exigence | Réalisation | État |
+|---|---|---|---|
+| CI-01 | Déclenchement push et pull request | `ci.yml` sur toutes les branches | Fait |
+| CI-02 | Compilation, tests, couverture | Maven + JaCoCo (seuil 40 %), Vitest (13 tests), lint et build | Fait |
+| CI-03 | Qualité de code | SonarCloud avec attente du quality gate ; jeton pas encore configuré | Préparé |
+| CI-04 | Image Docker versionnée | GHCR, tags SHA et branche, publiées après le scan Trivy | Fait |
+| CD-01 | Recette automatique, production manuelle | `cd.yml` et environnement GitHub `production` | Préparé |
+| CD-02 | Retour arrière < 5 min | `kubectl rollout undo`, mesuré à 44 s en local | Fait |
+| IaC-01/02 | Réseau, cluster, stockage | Local : modules `network`, `cluster`, `storage`. Cloud : `azure-network`, `azure-vm` | Fait en local, préparé sur Azure |
+| IaC-03 | Ansible idempotent | `playbook.yml` : second passage sans changement. `cloud.yml` : jamais exécuté | Partiel |
+| IaC-04 | Code versionné et modulaire | `infra/terraform/modules/` | Fait |
+| IaC-05 | État distant verrouillé | MinIO avec `use_lockfile` ; Azure Storage pour le cloud | Fait en local |
+| Cloud | Cloud public | VM Azure avec k3s | Préparé |
+| Conteneurs | Image légère, non-root, sans secret | Utilisateurs `atlas` et `101` | Fait |
+| Orchestration | Deployments, services, ingress, ConfigMaps, secrets | Overlays Kustomize dev, recette, prod | Fait |
+| Scalabilité | HPA et sondes | HPA CPU 70 %, sondes startup, readiness, liveness | Fait |
+| Monitoring | Métriques, logs, alertes | Prometheus, Grafana, Loki, Alertmanager, Mailpit | Fait |
+| SLO | Disponibilité 99,5 %, latence < 300 ms, détection < 5 min | Panneau 7 jours ; p95 mesuré de 43 à 177 ms ; détection en 83 s | Partiel : la disponibilité n'est pas démontrée sur la durée |
 
 ## 4. Architecture
 
-GitHub → CI (tests, JaCoCo, Gitleaks, CodeQL, Trivy) → images GHCR.  
-Terraform provisionne MinIO (état), le réseau Docker et le cluster k3d. Ansible vérifie metrics-server, Traefik et le namespace `monitoring`.  
-Kustomize déploie les trois environnements. Prometheus scrape les API. Grafana affiche le dashboard SRE. Loki centralise les logs. Alertmanager envoie les alertes vers Mailpit.
+GitHub exécute la CI (tests, Gitleaks, CodeQL, Trivy), puis publie les images sur GHCR. Terraform crée la plateforme et Ansible la configure. Kustomize déploie les trois environnements. Prometheus collecte les métriques, Grafana les affiche, Loki centralise les logs et Alertmanager envoie les e-mails à Mailpit.
 
-Compose local reste inchangé : front `http://localhost:3000`, API `http://localhost:8082`, Postgres `localhost:5434`. Ollama reste sur l’hôte.
+Deux cibles partagent les mêmes manifests :
 
-## 5. Choix techniques
+- **Local** : cluster k3d, état Terraform sur MinIO, images construites sur le poste.
+- **Cloud** : VM Azure `Standard_B2ms` avec k3s, état Terraform sur Azure Storage, images GHCR. Le choix d'une VM plutôt qu'AKS limite le coût sur un crédit étudiant.
 
-GitHub Actions : CI déjà présente sur le dépôt. Loki : pile de logs légère. k3d : cluster Kubernetes réel, recréable en une commande. Le module Azure AKS est fourni pour le cloud public dès qu’un compte Azure est authentifié.
+Compose local reste inchangé : front sur le port 3000, API sur 8082, Postgres sur 5434. Ollama reste sur l'hôte.
 
-## 6. Preuves relevées le 30 décembre 2026
+## 5. Sécurité
 
-1. CI GitHub verte, jobs `secrets`, `backend`, `frontend`, `sast`, `dependency-scan`, `quality`, `images` : run 52820737527, 15 min 24 s.
-2. Compose `http://localhost:3000` : login technicien OK, `/api/health` 200.
-3. Kubernetes : login dev `:30080`, recette `:30081` et prod `:30082` OK. Ingress HTTP 9080 et TLS 9443 : recette, prod, Grafana, Mailpit = 200.
-4. 2 nœuds Ready. Pods métier et monitoring Running. 15 NetworkPolicies. 3 HPA. Secrets TLS dans les 4 namespaces. API uid 100, frontend uid 101.
-5. Prometheus : 3 cibles API `up`. Disponibilité moyenne 100 %. p95 recette ~107 ms au moment du contrôle.
-6. Grafana dashboard `AtlasMaint SRE` : disponibilité, latence, CPU, mémoire.
-7. Loki : 507 lignes recette sur 1 h, namespaces `atlasmaint-dev|recette|prod`.
-8. Mailpit : 13 messages. Recherche `HighErrorRate` : 3 messages. Sujets `ApiDown` et `HighLatency` visibles. Les 3 règles sont `inactive` après restauration.
-9. Terraform workspace `recette` : `module.network`, `module.storage`, `module.cluster`.
-10. Rollback recette mesuré précédemment en 102 s, puis login 200.
-11. Recréation déjà démontrée par `platform-down.ps1` puis `platform-up.ps1` sans toucher Compose.
+- Analyse statique CodeQL, recherche de secrets Gitleaks, scan Trivy des dépendances, des images et de l'IaC ; un résultat CRITICAL bloque le pipeline.
+- Mots de passe générés aléatoirement, jamais commités.
+- RBAC, NetworkPolicies et TLS. Le compte de déploiement cloud ne peut pas lire les Secrets.
+- Choix assumé : le port 6443 de la VM est ouvert à Internet pour les runners GitHub, protégé par TLS et jeton.
 
-Captures : `rapport/captures/devops/`.
+## 6. Preuves
 
-## 7. Démonstration de soutenance
+| Contrôle | Résultat | Date |
+|---|---|---|
+| Login technicien sur Compose, dev, recette, prod | Réussi | 31/12 |
+| Ingress TLS recette, prod, Mailpit, Grafana | 200 ou redirection de connexion | 31/12 |
+| Prometheus | 3 cibles API `up` | 31/12 |
+| Latence p95 | dev 140 ms, prod 43 ms, recette 177 ms | 31/12 |
+| Loki | Logs dev, recette, prod, monitoring | 31/12 |
+| `terraform plan` (workspace recette) | Aucun changement | 31/12 |
+| Ansible, second passage | `changed=0` | 31/12 |
+| Alerte `ApiDown` | E-mail reçu 83 s après l'arrêt de l'API | 31/12 |
+| Retour arrière recette (API) | 44 s, puis login réussi | 31/12 |
+| Alertes `HighErrorRate` et `HighLatency` | E-mails reçus dans Mailpit | 30/12 |
+| Tests frontend | 13 sur 13 ; couverture de 5 % des lignes du frontend | 31/12 |
 
-1. Montrer le pipeline vert GitHub.
-2. `./scripts/platform-up.ps1` puis ouvrir recette et prod, se connecter `technicien@atlasmaint.local` / `AtlasMaint2026!`.
-3. `./scripts/rollback.ps1 -Environment recette`.
-4. Grafana `:9100` (`admin` / `atlasmaint`) et Mailpit `:9101`.
-5. Déclencher `ApiDown` : `kubectl -n atlasmaint-recette scale deployment/api --replicas=0`, attendre l’e-mail, puis `--replicas=1`.
+## 7. Captures
 
-## 8. Limites honnêtes
+![Pipeline CI vert, run 52820737527 (30 décembre).](captures/devops/ci-github.png)
 
-- Ollama reste sur l’hôte (GPU). Les pods joignent `host.k3d.internal:11434`.
-- Sans `KUBE_CONFIG`, GitHub CD publie la validation d’environment et le déploiement réel se fait par les scripts locaux, car le runner GitHub ne joint pas le k3d de cette machine.
-- L’apply Azure AKS exige `az login`. Sans compte Azure authentifié, le cluster de démonstration est k3d.
-- `SONAR_TOKEN` n’est pas configuré : la quality gate utilisée est JaCoCo + lint/build, conformément à « SonarQube ou équivalent ».
-- La PR [#1](https://github.com/Badr0h/atlasMaint/pull/1) porte les derniers correctifs monitoring/TLS/CI. `main` et `recette` exigent une revue avant merge.
-- `develop` n’est pas protégée. `main` et `recette` le sont.
-- Le run CI [52823535100](https://github.com/Badr0h/atlasMaint/actions/runs/52823535100) est resté `queued` pendant une dégradation GitHub Actions du 30 décembre 2026. Le dernier run complet vert reste 52820737527.
+![Application Compose locale, session technicien.](captures/devops/compose.png)
+
+![Recette Kubernetes locale, port 30081.](captures/devops/recette.png)
+
+![Production Kubernetes locale, port 30082.](captures/devops/prod-login.png)
+
+![Dashboard Grafana AtlasMaint SRE (30 décembre).](captures/devops/grafana.png)
+
+![Logs de la recette dans Loki.](captures/devops/loki.png)
+
+![Mailpit : alertes déclenchées et résolues.](captures/devops/mailpit.png)
+
+![Mailpit : recherche HighErrorRate.](captures/devops/mailpit-higherrorrate.png)
+
+## 8. Accès et commandes
+
+| Surface | URL ou commande |
+|---|---|
+| Compose | http://localhost:3000 |
+| Dev, recette, prod | http://localhost:30080, :30081, :30082 |
+| Grafana | http://localhost:9100, mot de passe dans `infra/secrets/grafana-password.txt` |
+| Mailpit | http://localhost:9101 |
+| Plateforme locale | `./scripts/platform-up.ps1`, `./scripts/platform-down.ps1` |
+| Plateforme cloud | `./scripts/cloud-up.ps1`, `./scripts/cloud-down.ps1` |
+| Retour arrière | `./scripts/rollback.ps1 -Environment recette` |
+
+Compte de démonstration : `technicien@atlasmaint.local` / `AtlasMaint2026!`.
+
+## 9. Démonstration de soutenance
+
+1. Montrer un run CI vert avec les jobs de tests et de scans.
+2. Se connecter en recette et en production.
+3. Lancer le retour arrière de la recette et vérifier que le login revient.
+4. Ouvrir Grafana, Loki et Mailpit, puis nommer les trois alertes.
+5. Arrêter l'API de recette (`--replicas=0`), attendre l'e-mail `ApiDown`, puis la relancer.
+
+## 10. Limites et reste à faire
+
+- La plateforme Azure n'a pas encore été créée : Terraform est validé et la syntaxe Ansible vérifiée, rien de plus.
+- SonarCloud attend l'import du dépôt et le jeton `SONAR_TOKEN`.
+- La recréation complète (`platform-down` puis `platform-up`) reste à rejouer.
+- La disponibilité de 99,5 % demande une observation sur plusieurs jours.
+- La couverture de tests du frontend est faible.
+- Certificats TLS auto-signés ; e-mails d'alerte capturés par Mailpit et non envoyés à une vraie boîte.

@@ -2,9 +2,9 @@
 
 ## Prérequis
 
-- Docker Desktop
-- Git, GitHub CLI
-- Terraform, k3d, kubectl, Helm (optionnel)
+- Docker Desktop, Git (avec Git Bash), GitHub CLI
+- Terraform, k3d, kubectl
+- Cloud : Azure CLI et un abonnement Azure
 - Ollama sur l'hôte si l'assistant RAG doit répondre (`qwen2.5:7b`, `bge-m3`)
 
 ## Application locale (inchangée)
@@ -13,56 +13,53 @@
 docker compose up -d --build
 ```
 
-- Front : http://localhost:3000
-- API : http://localhost:8082
-- Postgres : localhost:5434
+Front http://localhost:3000, API http://localhost:8082, Postgres localhost:5434.
 
-## Plateforme Kubernetes (une commande)
+## Plateforme Kubernetes locale
 
 ```powershell
 ./scripts/platform-up.ps1
 ```
 
-Cette commande :
-
-1. démarre MinIO S3 (état Terraform distant verrouillé et persistant)
-2. applique Terraform (réseau Docker + cluster k3d)
-3. vérifie la configuration Ansible
-4. construit les images, crée secrets/TLS, déploie dev / recette / prod
-5. déploie Prometheus, Grafana, Loki, Alertmanager, Mailpit
-
-Accès :
+La commande démarre MinIO (état Terraform), applique Terraform, lance Ansible, construit les images, crée les secrets et certificats, puis déploie dev, recette, prod et le monitoring.
 
 | Surface | URL |
 |---------|-----|
-| Dev | http://localhost:30080 |
-| Recette | http://localhost:30081 |
-| Prod | http://localhost:30082 |
-| Ingress HTTP | http://localhost:9080 avec Host `recette.atlasmaint.local` |
-| Ingress HTTPS | https://localhost:9443 avec Host `recette.atlasmaint.local` |
-| Grafana | http://localhost:9100 ou Ingress `grafana.atlasmaint.local` |
-| Mailpit | http://localhost:9101 ou Ingress `mailpit.atlasmaint.local` |
+| Dev / Recette / Prod | http://localhost:30080, :30081, :30082 |
+| Ingress | http://localhost:9080 ou https://localhost:9443 avec Host `recette.atlasmaint.local` |
+| Grafana | http://localhost:9100 (utilisateur `admin`, mot de passe dans `infra/secrets/grafana-password.txt`) |
+| Mailpit | http://localhost:9101 |
 
-Si `kubectl` ne joint pas `127.0.0.1`, `scripts/kube-context.ps1` bascule l'API k3d vers une adresse hôte joignable. Le port API k3d change après chaque recreate ; le script le relit dans le kubeconfig.
-
-Destruction complète de la plateforme (Compose non touché) :
+Destruction (Compose n'est pas touché) :
 
 ```powershell
 ./scripts/platform-down.ps1
 ```
 
-## Cloud Azure (optionnel)
+## Plateforme cloud Azure
+
+La VM est payante tant qu'elle existe (environ 2,5 $ par jour en `Standard_B2ms`, à confirmer sur le portail).
 
 ```powershell
-cd infra/terraform/azure
-terraform init
-terraform plan -var-file=terraform.tfvars.example
+az login
+./scripts/cloud-up.ps1
+./scripts/cloud-publish.ps1
 ```
 
-L'apply AKS et le `terraform plan` Azure nécessitent `az login`. Sans compte Azure authentifié, le cluster de démonstration est k3d, provisionné par le même dépôt IaC.
+1. `cloud-up.ps1` : état distant Azure Storage, Terraform (réseau, VM, disque), Ansible (k3s), secrets, puis les trois environnements avec les images GHCR des branches `develop`, `recette` et `main`.
+2. `cloud-publish.ps1` : enregistre le secret `KUBE_CONFIG` et active le déploiement continu.
 
-## Rollback
+Les adresses affichées à la fin sont de la forme `https://recette.<IP>.nip.io`. L'accès est limité à l'adresse IP du poste au moment de l'exécution ; relancer `cloud-up.ps1` si elle change.
+
+Destruction (demande une confirmation) :
 
 ```powershell
-./scripts/rollback.ps1 -Environment prod
+./scripts/cloud-down.ps1
 ```
+
+## SonarCloud
+
+1. Importer le dépôt dans SonarCloud et désactiver « Automatic Analysis ».
+2. Créer un jeton, puis `gh secret set SONAR_TOKEN --repo Badr0h/atlasMaint`.
+
+Sans ce secret, le job `quality` affiche un avertissement et n'analyse rien.
