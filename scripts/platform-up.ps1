@@ -76,16 +76,13 @@ docker build -t atlasmaint-api:local ./backend
 if ($LASTEXITCODE -ne 0) { throw "Construction de l'image API impossible." }
 docker build -t atlasmaint-frontend:local ./frontend
 if ($LASTEXITCODE -ne 0) { throw "Construction de l'image frontend impossible." }
-docker pull pgvector/pgvector:pg17
-docker pull grafana/grafana:11.3.1
-docker pull axllent/mailpit:v1.21.8
-docker pull prom/prometheus:v2.55.1
-docker pull prom/alertmanager:v0.27.0
-docker pull grafana/loki:3.2.1
-docker pull grafana/promtail:3.2.1
-$images = @(
-  "atlasmaint-api:local",
-  "atlasmaint-frontend:local",
+# Les images systeme de k3s (stockage, DNS, Ingress) sont importees aussi : un DNS capricieux
+# dans les noeuds ne doit pas bloquer la creation des volumes.
+$system = @((kubectl --context k3d-atlasmaint -n kube-system get deployment -o json | ConvertFrom-Json).items |
+  ForEach-Object { $_.spec.template.spec.containers.image })
+$helper = kubectl --context k3d-atlasmaint -n kube-system get configmap local-path-config -o "jsonpath={.data.helperPod\.yaml}" |
+  Select-String -Pattern 'image:\s*"?([^"\s]+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+$public = @(
   "pgvector/pgvector:pg17",
   "grafana/grafana:11.3.1",
   "axllent/mailpit:v1.21.8",
@@ -93,7 +90,15 @@ $images = @(
   "prom/alertmanager:v0.27.0",
   "grafana/loki:3.2.1",
   "grafana/promtail:3.2.1"
-)
+) + $system + $helper | Select-Object -Unique
+foreach ($image in $public) {
+  foreach ($attempt in 1..5) {
+    docker pull -q $image
+    if ($LASTEXITCODE -eq 0) { break }
+    Start-Sleep -Seconds 10
+  }
+}
+$images = @("atlasmaint-api:local", "atlasmaint-frontend:local") + $public
 foreach ($image in $images) {
   docker image inspect $image | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "Image absente : $image" }
@@ -115,6 +120,14 @@ foreach ($node in $nodes) {
   docker exec $node rm /atlasmaint-images.tar
 }
 Remove-Item $tar -Force
+
+# Si le stockage a echoue a telecharger son image avant l'import, on le relance.
+kubectl --context k3d-atlasmaint -n kube-system rollout status deployment/local-path-provisioner --timeout=20s
+if ($LASTEXITCODE -ne 0) {
+  kubectl --context k3d-atlasmaint -n kube-system delete pod -l app=local-path-provisioner
+  kubectl --context k3d-atlasmaint -n kube-system rollout status deployment/local-path-provisioner --timeout=180s
+  if ($LASTEXITCODE -ne 0) { throw "Le stockage du cluster (local-path-provisioner) ne demarre pas." }
+}
 
 Write-Host "== Secrets et TLS =="
 $jwt = New-RandomSecret -Length 48

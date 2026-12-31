@@ -15,6 +15,8 @@ flowchart LR
   cloud --> mon[Prometheus, Grafana, Loki, Alertmanager]
   local --> mon
   mon --> mail[Mailpit]
+  mon -. alertes-to-backlog .-> issues[Issues GitHub : backlog]
+  issues -.-> dev
 ```
 
 Deux plateformes partagent les mêmes manifests Kubernetes (`k8s/base` et `k8s/overlays`) :
@@ -36,6 +38,14 @@ Deux plateformes partagent les mêmes manifests Kubernetes (`k8s/base` et `k8s/o
 
 Le CD ne s'exécute que si la variable de dépôt `CLOUD_DEPLOY` vaut `true`.
 
+## Workflows
+
+| Workflow | Déclenchement | Rôle |
+|----------|---------------|------|
+| `ci.yml` | push et pull request | secrets, tests, qualité, analyse de sécurité, images |
+| `cd.yml` | CI verte sur `develop`, `recette`, `main` | déploiement |
+| `rollback.yml` | manuel | retour à la version précédente |
+
 ## Secrets
 
 - JWT, mots de passe Postgres, Grafana et MinIO : générés aléatoirement, jamais commités. Ils sont dans des Secrets Kubernetes ou dans `infra/secrets/` (ignoré par Git).
@@ -44,6 +54,7 @@ Le CD ne s'exécute que si la variable de dépôt `CLOUD_DEPLOY` vaut `true`.
 
 ## Réseau
 
-- NetworkPolicies : frontend → API → Postgres. Prometheus peut lire `/actuator/prometheus`.
-- Ingress Traefik en HTTP et HTTPS (certificats auto-signés).
+- NetworkPolicies : frontend → API → Postgres. Le namespace `monitoring` peut joindre l'API (métriques).
+- Ingress Traefik avec certificats auto-signés. Dans le cloud, HTTP est redirigé vers HTTPS.
+- Le trafic entre pods, à l'intérieur du cluster, n'est pas chiffré.
 - Cloud : SSH et HTTP(S) ouverts à la seule adresse IP de l'administrateur. Le port 6443 est ouvert à Internet pour les runners GitHub, protégé par TLS et jeton.
