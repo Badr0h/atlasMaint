@@ -4,7 +4,7 @@ EMSI · Projet DevOps individuel · Décembre 2026
 Étudiant : Badreddine Oussaih
 Formateur : Said WAHID
 Dépôt : https://github.com/Badr0h/atlasMaint
-Dernière vérification : 31 décembre 2026
+Dernière vérification : 1er janvier 2027
 
 ## 1. Objet
 
@@ -18,8 +18,8 @@ Ce rapport distingue trois états : **Fait** (exécuté et vérifié), **Partiel
 |---|---|---|---|
 | Dépôt Git structuré | Branches protégées, README, historique clair | Fait | `main`, `recette`, `develop` : pull request, 1 revue et 9 contrôles obligatoires |
 | Pipeline CI/CD | Exécution automatique, tests et scans réussis | Fait | CI verte ; recette et dev déployés automatiquement sur Azure ; production après validation manuelle |
-| Code d'infrastructure | Recréation complète en une commande | Fait | `rebuild.ps1` détruit puis recrée la plateforme : 11 min 08 s en local |
-| Application déployée | Recette et production accessibles, rollback démontré | Fait | Recette et production en ligne sur Azure ; retour arrière par le workflow `Rollback` |
+| Code d'infrastructure | Recréation complète en une commande | Fait | `rebuild.ps1` détruit puis recrée la plateforme : 11 min 08 s en local, 16 min 06 s sur Azure |
+| Application déployée | Recette et production accessibles, rollback démontré | Fait | Recette et production en ligne sur Azure ; retour arrière de la recette en 32 s par le workflow `Rollback` |
 | Tableaux de bord et alertes | Indicateurs visibles, 3 alertes testées | Fait | Grafana à 12 panneaux ; 3 alertes reçues par e-mail |
 | Documentation et rapport | Guide, architecture, rapport final | Fait | `docs/devops/`, schéma ci-dessous et ce rapport |
 
@@ -34,7 +34,7 @@ Pondération : pipeline et IaC 35 %, cloud et monitoring 30 %, sécurité 10 %, 
 | CI-03 | Qualité de code | SonarCloud sur les pull requests et `main`, avec attente du quality gate | Fait |
 | CI-04 | Image Docker versionnée | GHCR, tags SHA et branche, publiées après le scan Trivy | Fait |
 | CD-01 | Recette automatique, production manuelle | `cd.yml` : recette et dev déclenchés par la CI, production après approbation de l'environnement GitHub `production` | Fait |
-| CD-02 | Retour arrière < 5 min | `rollback.yml` (`kubectl rollout undo`), durée écrite dans le résumé du run | Fait |
+| CD-02 | Retour arrière < 5 min | `rollback.yml` (`kubectl rollout undo`) : 32 s sur Azure, 42 s pour le run complet | Fait |
 | IaC-01/02 | Réseau, cluster, stockage | Local : modules `network`, `cluster`, `storage`. Cloud : `azure-network`, `azure-vm`, disque de données | Fait |
 | IaC-03 | Ansible idempotent | `playbook.yml` et `cloud.yml` : second passage avec `changed=0` | Fait |
 | IaC-04 | Code versionné et modulaire | `infra/terraform/modules/` | Fait |
@@ -43,14 +43,14 @@ Pondération : pipeline et IaC 35 %, cloud et monitoring 30 %, sécurité 10 %, 
 | Conteneurs | Image légère, non-root, sans secret | Utilisateurs `atlas` et `101` | Fait |
 | Orchestration | Deployments, services, ingress, ConfigMaps, secrets | Overlays Kustomize dev, recette, prod | Fait |
 | Scalabilité | HPA et sondes | HPA CPU 70 %, sondes startup, readiness, liveness | Fait |
-| Environnements | Dev, recette, production isolés | Un namespace par environnement, NetworkPolicies | Fait |
+| Isolation | Dev, recette, production isolés | Un namespace par environnement, NetworkPolicies | Fait |
 | Monitoring | CPU, mémoire, latence, erreurs ; logs ; alertes par e-mail | Prometheus, Grafana, Loki, Alertmanager (6 règles), Mailpit | Fait |
 | Sécurité : code | SAST et détection de secrets | CodeQL, SonarCloud, Gitleaks | Fait |
 | Sécurité : build | Scan des dépendances et des images, échec si faille critique | Trivy | Fait |
 | Sécurité : déploiement | Secrets hors du code | Secrets Kubernetes générés par les scripts | Fait |
 | Sécurité : exécution | Moindre privilège, RBAC, politiques réseau, TLS | Non-root, RBAC, NetworkPolicies, HTTPS imposé sur Azure | Partiel : trafic entre pods non chiffré |
 | Boucle de retour | Les alertes alimentent le backlog | `alerts-to-backlog.ps1` crée une issue GitHub par alerte | Fait |
-| SLO | Disponibilité 99,5 %, latence < 300 ms, détection < 5 min | Panneaux Grafana ; p95 local de 43 à 177 ms ; détection de 79 à 160 s | Partiel : la disponibilité n'est pas démontrée sur la durée |
+| SLO | Disponibilité 99,5 %, latence < 300 ms, détection < 5 min | Panneaux Grafana ; p95 de 13 à 34 ms sur Azure et de 43 à 177 ms en local ; détection de 93 à 160 s | Partiel : la disponibilité n'est pas démontrée sur la durée |
 
 ## 4. Architecture
 
@@ -113,24 +113,33 @@ Compose local reste inchangé : front sur le port 3000, API sur 8082, Postgres s
 | Alerte `ApiDown` sur Azure | E-mail reçu après 79 s | 31/12 |
 | Déploiement automatique recette et dev | Images `969b07a` et `75355cf` en service après fusion, sans intervention ([run 53038749869](https://github.com/Badr0h/atlasMaint/actions/runs/53038749869), [run 53038788196](https://github.com/Badr0h/atlasMaint/actions/runs/53038788196)) | 31/12 |
 | Production sur Azure | Validation manuelle, puis image `a0816f4` en service en 75 s ([run 53039656358](https://github.com/Badr0h/atlasMaint/actions/runs/53039656358)) | 31/12 |
+| Recréation Azure par `rebuild.ps1 -Target azure` | 10 ressources détruites puis 10 créées, k3s, trois environnements et monitoring en 16 min 06 s, sans intervention | 01/01 |
+| Après la recréation Azure | Dev, recette et production : page 200, santé `UP`, connexion réussie, HTTP redirigé vers HTTPS (301) | 01/01 |
+| Supervision sur la plateforme recréée | 3 cibles API et la cible kubelet `up`, 6 règles saines ; p95 de 13 à 34 ms | 01/01 |
+| Alerte `ApiDown` sur la plateforme recréée | Nouvel e-mail reçu 93 s après l'arrêt de l'API de dev | 01/01 |
+| CI de la [PR #8](https://github.com/Badr0h/atlasMaint/pull/8) | 20 contrôles verts avant fusion | 01/01 |
+| Déploiement automatique après mise à jour des branches | Recette en `7f6b6d0` et dev en `b911a07` sans intervention ([run 53062866705](https://github.com/Badr0h/atlasMaint/actions/runs/53062866705), [run 53062794728](https://github.com/Badr0h/atlasMaint/actions/runs/53062794728)) | 01/01 |
+| Retour arrière de la recette par le workflow `Rollback` | `7f6b6d0` vers `969b07a` en 32 s, santé 200 et connexion réussie ([run 53063062029](https://github.com/Badr0h/atlasMaint/actions/runs/53063062029)), puis redéploiement | 01/01 |
 
 ## 7. Captures
 
-![Workflow CD : déploiements automatiques et production sur Azure.](captures/devops/cd-azure.png)
+![GitHub Actions : les trois workflows CI, CD et Rollback.](captures/devops/actions-github.png)
 
-![Pipeline CI vert, run 52820737527 (30 décembre).](captures/devops/ci-github.png)
+![Workflow Rollback sur la recette Azure : succès en 42 s.](captures/devops/rollback-github.png)
+
+![Workflow CD : déploiements automatiques et production sur Azure (31 décembre).](captures/devops/cd-azure.png)
+
+![Grafana sur la plateforme Azure recréée. La disponibilité sur 7 jours est basse car l'historique n'a que quelques minutes et l'API de dev a été arrêtée volontairement.](captures/devops/grafana-azure.png)
+
+![Logs de la recette dans Loki.](captures/devops/loki.png)
+
+![Mailpit : alertes déclenchées et résolues.](captures/devops/mailpit.png)
 
 ![Application Compose locale, session technicien.](captures/devops/compose.png)
 
 ![Recette Kubernetes locale, port 30081.](captures/devops/recette.png)
 
 ![Production Kubernetes locale, port 30082.](captures/devops/prod-login.png)
-
-![Dashboard Grafana AtlasMaint SRE, pris juste après une recréation : la disponibilité affichée est basse car l'historique est court et l'API de dev a été arrêtée volontairement.](captures/devops/grafana.png)
-
-![Logs de la recette dans Loki.](captures/devops/loki.png)
-
-![Mailpit : alertes déclenchées et résolues.](captures/devops/mailpit.png)
 
 ## 8. Accès et commandes
 
