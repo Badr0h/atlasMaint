@@ -1,32 +1,36 @@
-# AtlasMaint — reprise DevOps (31 décembre 2026, soir)
+# AtlasMaint — reprise DevOps (1er janvier 2027)
 
 ## Où on en est
 
+Le cahier `Projet_DevOps_Individuel_EMSI.pdf` est couvert. Détail et preuves : `rapport/Rapport_DevOps_AtlasMaint.pdf`.
+
 | Sujet | État |
 |---|---|
-| Recette et dev sur Azure | Déployés automatiquement après la CI |
-| Production sur Azure | Déployée après validation manuelle |
-| Retour arrière | 44 s en local, 106 s sur Azure |
-| Recréation locale | `platform-down.ps1` 23 s, `platform-up.ps1` 10 min 23 s, après 3 corrections |
-| SonarCloud | Branché, quality gate de `main` OK ; 21 remarques sur le code métier, non corrigées |
-| VM Azure `atlasmaint-cloud-vm` | Vérifier son état avec `az vm list -d -o table` ; facturée tant qu'elle tourne |
+| Workflows GitHub | CI, CD, Rollback |
+| Recréation en une commande | `scripts/rebuild.ps1` : 11 min 08 s en local, 16 min 06 s sur Azure |
+| Retour arrière | 32 s sur la recette Azure |
+| Alertes | 6 règles, 3 testées par e-mail |
+| Plateformes | éteintes : VM Azure désallouée, `CLOUD_DEPLOY=false`, cluster k3d arrêté |
 
 ## Avant la soutenance
+
+Démarrer Docker Desktop, puis :
 
 ```powershell
 az login
 az vm start -g atlasmaint-cloud-rg -n atlasmaint-cloud-vm
+.\scripts\cloud-up.ps1 -PublishToGitHub
 ```
 
-1. Si le site ne répond pas, l'adresse IP du poste a changé : démarrer Docker Desktop puis `.\scripts\cloud-up.ps1`.
-2. Activer le déploiement continu : `gh variable set CLOUD_DEPLOY --body true --repo Badr0h/atlasMaint`
-3. Vérifier `https://recette.<IP>.nip.io/api/health` (IP dans `infra/secrets/public-ip.txt`).
+La dernière commande rouvre le pare-feu à l'adresse du poste, réactive le déploiement continu et affiche les adresses.
+Pour la plateforme locale : `k3d cluster start atlasmaint`, puis `docker start atlasmaint-tfstate`.
 
-Après la soutenance : `.\scripts\cloud-down.ps1` (coût zéro, données cloud perdues).
+Après la soutenance : `az vm deallocate -g atlasmaint-cloud-rg -n atlasmaint-cloud-vm`, ou `.\scripts\cloud-down.ps1` (coût zéro, données cloud perdues).
 
 ## À savoir
 
 - `infra/secrets/` (ignoré par Git) : mots de passe Grafana, clé SSH, kubeconfigs. Ne pas supprimer ni commiter.
+- Le réseau du poste coupe par moments : les scripts cloud réessaient seuls. S'ils s'arrêtent, relancer la même commande.
 - Compose local : si le port 8082 est refusé, Windows l'a réservé. Redémarrer le PC, ou en administrateur `net stop winnat` puis `net start winnat`.
 - Si la fenêtre de `az login` n'apparaît pas : `$env:AZURE_CORE_ENABLE_BROKER_ON_WINDOWS = 'false'` avant `az login`.
 - GitHub → Settings → Applications : limiter l'application SonarCloud au seul dépôt `atlasMaint`.
