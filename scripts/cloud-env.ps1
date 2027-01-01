@@ -24,6 +24,25 @@ function Invoke-TerraformApply {
   throw "terraform apply : echec apres 3 tentatives."
 }
 
+# Meme principe pour "destroy" : relancer reprend la ou la coupure a eu lieu.
+function Invoke-TerraformDestroy {
+  foreach ($attempt in 1..3) {
+    if (Test-Path "errored.tfstate") {
+      terraform state push errored.tfstate
+      if ($LASTEXITCODE -eq 0) { Remove-Item "errored.tfstate" }
+    }
+    if (-not (Test-Path "errored.tfstate")) {
+      terraform destroy -auto-approve -input=false
+      if ($LASTEXITCODE -eq 0) { return }
+    }
+    if ($attempt -lt 3) {
+      Write-Warning "terraform destroy : tentative $attempt en echec, nouvel essai dans 30 secondes."
+      Start-Sleep -Seconds 30
+    }
+  }
+  throw "terraform destroy : echec apres 3 tentatives."
+}
+
 function Initialize-CloudEnv {
   param([string]$Location = "denmarkeast")
 
