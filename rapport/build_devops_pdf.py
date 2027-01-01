@@ -45,7 +45,7 @@ def styles():
     base.add(ParagraphStyle(name="CoverKicker", fontName="Body", fontSize=11, textColor=TEAL, alignment=TA_CENTER, spaceAfter=8))
     base.add(ParagraphStyle(name="CoverTitle", fontName="Body-Bold", fontSize=22, leading=26, textColor=NAVY, alignment=TA_CENTER, spaceAfter=8))
     base.add(ParagraphStyle(name="CoverSub", fontName="Body", fontSize=12, leading=16, textColor=NAVY, alignment=TA_CENTER, spaceAfter=4))
-    base.add(ParagraphStyle(name="H1", fontName="Body-Bold", fontSize=15, leading=19, textColor=TEAL, spaceBefore=12, spaceAfter=8))
+    base.add(ParagraphStyle(name="H1", fontName="Body-Bold", fontSize=15, leading=19, textColor=TEAL, spaceBefore=12, spaceAfter=8, keepWithNext=1))
     base.add(ParagraphStyle(name="H2", fontName="Body-Bold", fontSize=12.5, leading=16, textColor=NAVY, spaceBefore=8, spaceAfter=6))
     base.add(ParagraphStyle(name="BodyText2", fontName="Body", fontSize=10.5, leading=14.5, textColor=NAVY, alignment=TA_JUSTIFY, spaceAfter=6))
     base.add(ParagraphStyle(name="Small", fontName="Body", fontSize=8.5, leading=11.5, textColor=NAVY, alignment=TA_LEFT))
