@@ -16,8 +16,7 @@ Write-Host "== Terraform (Azure) =="
 Push-Location (Join-Path $root "infra/terraform/azure")
 try {
   Initialize-CloudEnv -Location $Location
-  terraform apply -auto-approve -input=false
-  Assert-Success "terraform apply"
+  Invoke-TerraformApply
   $ip = terraform output -raw public_ip
   $user = terraform output -raw admin_username
 } finally { Pop-Location }
@@ -93,7 +92,11 @@ function Install-Overlay($path, $tag) {
   Assert-Success "apply $path"
 }
 
-git fetch -q origin
+foreach ($attempt in 1..3) {
+  git fetch -q origin
+  if ($LASTEXITCODE -eq 0) { break }
+  Start-Sleep -Seconds 20
+}
 foreach ($pair in @(
     @{ name = "dev"; branch = "develop" },
     @{ name = "recette"; branch = "recette" },

@@ -86,6 +86,13 @@
       until: ready.rc == 0
       changed_when: false
 
+    # k3s applique automatiquement les manifestes de ce dossier : Traefik redirige HTTP vers HTTPS.
+    - name: Imposer HTTPS sur l'Ingress
+      ansible.builtin.copy:
+        src: traefik-redirect.yaml
+        dest: /var/lib/rancher/k3s/server/manifests/traefik-redirect.yaml
+        mode: "0600"
+
     - name: Lire le kubeconfig
       ansible.builtin.slurp:
         src: /etc/rancher/k3s/k3s.yaml

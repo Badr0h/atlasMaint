@@ -1,23 +1,36 @@
-# AtlasMaint — handoff DevOps (31 décembre 2026)
+# AtlasMaint — reprise DevOps (31 décembre 2026, soir)
 
-## Fait
-- CI sur toutes les branches, tests frontend, validation IaC, images publiées après le scan.
-- Code du déploiement cloud (Azure, k3s) et du CD. **Jamais exécuté sur Azure.**
-- Mots de passe Grafana et MinIO générés ; alertes groupées par nom ; disponibilité sur 7 jours.
-- `develop` protégée comme `main` et `recette`.
-- Rapport et `docs/devops/` alignés ; le PDF se génère depuis le Markdown (`python rapport/build_devops_pdf.py`).
+## Où on en est
 
-## Reste
-1. `az login`, puis `./scripts/cloud-up.ps1` (payant) et `./scripts/cloud-publish.ps1`.
-2. SonarCloud : importer le dépôt, désactiver l'analyse automatique, définir `SONAR_TOKEN`.
-3. Rejouer `platform-down.ps1` puis `platform-up.ps1` (détruit le cluster local et ses données).
-4. Reprendre les captures et les preuves après le déploiement cloud.
-5. Avant la soutenance : détruire la VM si elle n'est plus utile (`./scripts/cloud-down.ps1`).
+| Sujet | État |
+|---|---|
+| Recette et dev sur Azure | Déployés automatiquement après la CI |
+| Production sur Azure | Déployée après validation manuelle |
+| Retour arrière | 44 s en local, 106 s sur Azure |
+| Recréation locale | `platform-down.ps1` 23 s, `platform-up.ps1` 10 min 23 s, après 3 corrections |
+| SonarCloud | Branché, quality gate de `main` OK ; 21 remarques sur le code métier, non corrigées |
+| VM Azure `atlasmaint-cloud-vm` | Vérifier son état avec `az vm list -d -o table` ; facturée tant qu'elle tourne |
 
-## Pièges
-- Docker Desktop doit être démarré avant `platform-up.ps1`.
-- `infra/secrets/` contient les mots de passe et le kubeconfig Azure : ne jamais le commiter.
-- Si l'adresse IP publique du poste change, relancer `cloud-up.ps1`.
+## Avant la soutenance
+
+```powershell
+az login
+az vm start -g atlasmaint-cloud-rg -n atlasmaint-cloud-vm
+```
+
+1. Si le site ne répond pas, l'adresse IP du poste a changé : démarrer Docker Desktop puis `.\scripts\cloud-up.ps1`.
+2. Activer le déploiement continu : `gh variable set CLOUD_DEPLOY --body true --repo Badr0h/atlasMaint`
+3. Vérifier `https://recette.<IP>.nip.io/api/health` (IP dans `infra/secrets/public-ip.txt`).
+
+Après la soutenance : `.\scripts\cloud-down.ps1` (coût zéro, données cloud perdues).
+
+## À savoir
+
+- `infra/secrets/` (ignoré par Git) : mots de passe Grafana, clé SSH, kubeconfigs. Ne pas supprimer ni commiter.
+- Compose local : si le port 8082 est refusé, Windows l'a réservé. Redémarrer le PC, ou en administrateur `net stop winnat` puis `net start winnat`.
+- Si la fenêtre de `az login` n'apparaît pas : `$env:AZURE_CORE_ENABLE_BROKER_ON_WINDOWS = 'false'` avant `az login`.
+- GitHub → Settings → Applications : limiter l'application SonarCloud au seul dépôt `atlasMaint`.
+- Remarque SonarCloud à regarder si on touche au métier : risque de `NullPointerException` dans `PreventiveService.java:85`.
 
 ---
 

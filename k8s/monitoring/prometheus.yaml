@@ -27,6 +27,27 @@ data:
               - api.atlasmaint-prod.svc:8080
             labels:
               app: atlasmaint-api
+      # CPU et memoire des conteneurs et du noeud, lus sur le kubelet a travers l'API Kubernetes.
+      - job_name: kubelet-cadvisor
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        authorization:
+          credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: __metrics_path__
+            replacement: /api/v1/nodes/$1/proxy/metrics/cadvisor
+          - source_labels: [__meta_kubernetes_node_name]
+            target_label: node
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: container_cpu_usage_seconds_total|container_memory_working_set_bytes|container_spec_memory_limit_bytes|machine_cpu_cores|machine_memory_bytes
+            action: keep
   alerts.yml: |
     groups:
       - name: atlasmaint
@@ -67,6 +88,71 @@ data:
               severity: warning
             annotations:
               summary: "Latence p95 > 300 ms ({{ $labels.instance }})"
+          - alert: ContainerMemoryHigh
+            expr: |
+              max by (namespace, pod, container) (container_memory_working_set_bytes{namespace=~"atlasmaint-.*|monitoring",container!=""})
+              /
+              max by (namespace, pod, container) (container_spec_memory_limit_bytes{namespace=~"atlasmaint-.*|monitoring",container!=""} > 0)
+              > 0.9
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Memoire > 90% de la limite ({{ $labels.namespace }}/{{ $labels.pod }})"
+          - alert: NodeCpuHigh
+            expr: |
+              sum by (node) (rate(container_cpu_usage_seconds_total{job="kubelet-cadvisor",id="/"}[5m]))
+              /
+              sum by (node) (machine_cpu_cores{job="kubelet-cadvisor"})
+              > 0.9
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "CPU du noeud > 90% ({{ $labels.node }})"
+          - alert: NodeMemoryHigh
+            expr: |
+              sum by (node) (container_memory_working_set_bytes{job="kubelet-cadvisor",id="/"})
+              /
+              sum by (node) (machine_memory_bytes{job="kubelet-cadvisor"})
+              > 0.9
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Memoire du noeud > 90% ({{ $labels.node }})"
+---
+# Droits de Prometheus : lister les noeuds et lire leurs metriques, rien d'autre.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: atlasmaint-prometheus
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["nodes/proxy"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: atlasmaint-prometheus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: atlasmaint-prometheus
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: monitoring
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -97,12 +183,17 @@ spec:
       labels:
         app: prometheus
     spec:
+      serviceAccountName: prometheus
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534
         fsGroup: 65534
       containers:
         - name: prometheus
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           image: prom/prometheus:v2.55.1
           args:
             - --config.file=/etc/prometheus/prometheus.yml
