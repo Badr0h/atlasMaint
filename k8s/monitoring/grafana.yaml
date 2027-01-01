@@ -8,11 +8,13 @@ data:
     apiVersion: 1
     datasources:
       - name: Prometheus
+        uid: prometheus
         type: prometheus
         access: proxy
         url: http://prometheus:9090
         isDefault: true
       - name: Loki
+        uid: loki
         type: loki
         access: proxy
         url: http://loki:3100
@@ -64,7 +66,48 @@ data:
           "type": "timeseries",
           "title": "Memoire JVM",
           "gridPos": {"h": 8, "w": 12, "x": 12, "y": 14},
-          "targets": [{"expr": "jvm_memory_used_bytes{job=\"atlasmaint-api\",area=\"heap\"}", "legendFormat": "{{instance}}"}]
+          "fieldConfig": {"defaults": {"unit": "bytes"}},
+          "targets": [{"expr": "sum by (instance) (jvm_memory_used_bytes{job=\"atlasmaint-api\",area=\"heap\"})", "legendFormat": "{{instance}}"}]
+        },
+        {
+          "type": "timeseries",
+          "title": "CPU par pod (coeurs)",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 22},
+          "targets": [{"expr": "sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{namespace=~\"atlasmaint-.*\",container!=\"\"}[2m]))", "legendFormat": "{{namespace}}/{{pod}}"}]
+        },
+        {
+          "type": "timeseries",
+          "title": "Memoire par pod",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 22},
+          "fieldConfig": {"defaults": {"unit": "bytes"}},
+          "targets": [{"expr": "sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"atlasmaint-.*\",container!=\"\"})", "legendFormat": "{{namespace}}/{{pod}}"}]
+        },
+        {
+          "type": "gauge",
+          "title": "CPU du noeud",
+          "gridPos": {"h": 7, "w": 6, "x": 0, "y": 30},
+          "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}},
+          "targets": [{"expr": "sum by (node) (rate(container_cpu_usage_seconds_total{id=\"/\"}[5m])) / sum by (node) (machine_cpu_cores)", "legendFormat": "{{node}}"}]
+        },
+        {
+          "type": "gauge",
+          "title": "Memoire du noeud",
+          "gridPos": {"h": 7, "w": 6, "x": 6, "y": 30},
+          "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}},
+          "targets": [{"expr": "sum by (node) (container_memory_working_set_bytes{id=\"/\"}) / sum by (node) (machine_memory_bytes)", "legendFormat": "{{node}}"}]
+        },
+        {
+          "type": "timeseries",
+          "title": "Pods API par environnement (HPA)",
+          "gridPos": {"h": 7, "w": 12, "x": 12, "y": 30},
+          "targets": [{"expr": "count by (namespace) (container_memory_working_set_bytes{namespace=~\"atlasmaint-.*\",container=\"api\"})", "legendFormat": "{{namespace}}"}]
+        },
+        {
+          "type": "logs",
+          "title": "Journaux des API (Loki)",
+          "gridPos": {"h": 10, "w": 24, "x": 0, "y": 37},
+          "datasource": {"type": "loki", "uid": "loki"},
+          "targets": [{"expr": "{namespace=~\"atlasmaint-.*\", container=\"api\"}"}]
         }
       ]
     }

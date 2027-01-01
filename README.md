@@ -117,12 +117,15 @@ La CI GitHub Actions (`.github/workflows/ci.yml`) exécute tests, couverture, sc
 
 ## DevOps
 
-Branches : `develop` (intégration), `recette` (préproduction), `main` (production).
+Branches : `develop` (intégration), `recette` (préproduction), `main` (production). Workflows GitHub Actions : CI, CD et Rollback.
 
 ```powershell
 ./scripts/platform-up.ps1    # local : cluster k3d + 3 environnements + monitoring
 ./scripts/platform-down.ps1  # détruit uniquement la plateforme IaC/K8s
+./scripts/rebuild.ps1        # détruit puis recrée en une commande (-Target azure pour le cloud)
 ./scripts/rollback.ps1 -Environment prod
+./scripts/load-test.ps1      # charge pour observer le HPA
+./scripts/alerts-to-backlog.ps1  # alertes actives -> issues GitHub
 ./scripts/cloud-up.ps1       # Azure (payant) : VM + k3s + 3 environnements
 ./scripts/cloud-down.ps1     # détruit la plateforme Azure
 ```

@@ -30,11 +30,13 @@ La commande démarre MinIO (état Terraform), applique Terraform, lance Ansible,
 | Grafana | http://localhost:9100 (utilisateur `admin`, mot de passe dans `infra/secrets/grafana-password.txt`) |
 | Mailpit | http://localhost:9101 |
 
-Destruction (Compose n'est pas touché) :
+Destruction puis recréation en une commande (Compose n'est pas touché, les données du cluster sont perdues) :
 
 ```powershell
-./scripts/platform-down.ps1
+./scripts/rebuild.ps1
 ```
+
+Destruction seule : `./scripts/platform-down.ps1`.
 
 ## Plateforme cloud Azure
 
@@ -51,11 +53,24 @@ az login
 
 Les adresses affichées à la fin sont de la forme `https://recette.<IP>.nip.io`. L'accès est limité à l'adresse IP du poste au moment de l'exécution ; relancer `cloud-up.ps1` si elle change.
 
-Destruction (demande une confirmation) :
+Éteindre sans rien perdre, puis rallumer (seuls les disques et l'IP restent facturés quand la VM est éteinte) :
 
 ```powershell
-./scripts/cloud-down.ps1
+az vm deallocate -g atlasmaint-cloud-rg -n atlasmaint-cloud-vm
+az vm start -g atlasmaint-cloud-rg -n atlasmaint-cloud-vm
 ```
+
+La région par défaut est `denmarkeast` : avec l'abonnement étudiant, la taille `Standard_B2ms` n'était pas proposée à `francecentral`.
+
+Destruction puis recréation en une commande, sans question (nouvelle adresse IP publique, données perdues) :
+
+```powershell
+./scripts/rebuild.ps1 -Target azure
+```
+
+Destruction seule (demande une confirmation) : `./scripts/cloud-down.ps1`.
+
+Dans le cloud, Traefik redirige HTTP vers HTTPS (`infra/ansible/traefik-redirect.yaml`).
 
 ## SonarCloud
 
