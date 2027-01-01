@@ -27,7 +27,7 @@ if ($Target -eq "azure") {
   foreach ($branch in "develop", "recette", "main") {
     $sha = git rev-parse "origin/$branch"
     foreach ($image in "atlasmaint-api", "atlasmaint-frontend") {
-      docker manifest inspect "ghcr.io/badr0h/${image}:$sha" | Out-Null
+      docker buildx imagetools inspect "ghcr.io/badr0h/${image}:$sha" | Out-Null
       if ($LASTEXITCODE -ne 0) { throw "Image ${image}:$sha absente de GHCR (CI de $branch terminee ?). Rien n'a ete detruit." }
     }
   }

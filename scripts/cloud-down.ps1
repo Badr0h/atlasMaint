@@ -12,9 +12,11 @@ $root = Split-Path -Parent $PSScriptRoot
 Push-Location (Join-Path $root "infra/terraform/azure")
 try {
   Initialize-CloudEnv -Location $Location
-  if ($Force) { terraform destroy -auto-approve -input=false }
-  else { terraform destroy }   # demande une confirmation
-  Assert-Success "terraform destroy"
+  if ($Force) { Invoke-TerraformDestroy }
+  else {
+    terraform destroy   # demande une confirmation
+    Assert-Success "terraform destroy"
+  }
 } finally { Pop-Location }
 
 gh variable set CLOUD_DEPLOY --repo $Repo --body false

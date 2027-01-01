@@ -1,6 +1,9 @@
 FROM maven:3.9-eclipse-temurin-21-alpine AS build
 WORKDIR /app
 COPY pom.xml .
+# Dependances dans leur propre couche, reutilisee tant que pom.xml ne change pas, avec nouvel
+# essai : Maven Central refuse parfois les telechargements des machines de CI (erreur 429).
+RUN for i in 1 2 3; do mvn -q -B dependency:go-offline && exit 0; sleep 45; done; exit 1
 COPY src ./src
 RUN mvn -q -B -DskipTests package
 

@@ -5,6 +5,44 @@ function Assert-Success([string]$Step) {
   if ($LASTEXITCODE -ne 0) { throw "$Step : echec (code $LASTEXITCODE)." }
 }
 
+# Une coupure reseau pendant "apply" laisse l'etat dans errored.tfstate : on le renvoie, puis on reprend.
+function Invoke-TerraformApply {
+  foreach ($attempt in 1..3) {
+    if (Test-Path "errored.tfstate") {
+      terraform state push errored.tfstate
+      if ($LASTEXITCODE -eq 0) { Remove-Item "errored.tfstate" }
+    }
+    if (-not (Test-Path "errored.tfstate")) {
+      terraform apply -auto-approve -input=false
+      if ($LASTEXITCODE -eq 0) { return }
+    }
+    if ($attempt -lt 3) {
+      Write-Warning "terraform apply : tentative $attempt en echec, nouvel essai dans 30 secondes."
+      Start-Sleep -Seconds 30
+    }
+  }
+  throw "terraform apply : echec apres 3 tentatives."
+}
+
+# Meme principe pour "destroy" : relancer reprend la ou la coupure a eu lieu.
+function Invoke-TerraformDestroy {
+  foreach ($attempt in 1..3) {
+    if (Test-Path "errored.tfstate") {
+      terraform state push errored.tfstate
+      if ($LASTEXITCODE -eq 0) { Remove-Item "errored.tfstate" }
+    }
+    if (-not (Test-Path "errored.tfstate")) {
+      terraform destroy -auto-approve -input=false
+      if ($LASTEXITCODE -eq 0) { return }
+    }
+    if ($attempt -lt 3) {
+      Write-Warning "terraform destroy : tentative $attempt en echec, nouvel essai dans 30 secondes."
+      Start-Sleep -Seconds 30
+    }
+  }
+  throw "terraform destroy : echec apres 3 tentatives."
+}
+
 function Initialize-CloudEnv {
   param([string]$Location = "denmarkeast")
 
@@ -39,10 +77,18 @@ function Initialize-CloudEnv {
   $env:TF_VAR_ssh_public_key = (Get-Content "$key.pub" -Raw).Trim()
   $env:TF_VAR_admin_cidr = (Invoke-RestMethod "https://api.ipify.org").Trim() + "/32"
 
-  terraform init -input=false -reconfigure `
-    -backend-config="resource_group_name=$stateRg" `
-    -backend-config="storage_account_name=$stateAccount" `
-    -backend-config="container_name=tfstate" `
-    -backend-config="key=cloud.tfstate"
-  Assert-Success "terraform init"
+  # "init" interroge le registre Terraform : on reessaie s'il ne repond pas.
+  foreach ($attempt in 1..3) {
+    terraform init -input=false -reconfigure `
+      -backend-config="resource_group_name=$stateRg" `
+      -backend-config="storage_account_name=$stateAccount" `
+      -backend-config="container_name=tfstate" `
+      -backend-config="key=cloud.tfstate"
+    if ($LASTEXITCODE -eq 0) { return }
+    if ($attempt -lt 3) {
+      Write-Warning "terraform init : tentative $attempt en echec, nouvel essai dans 30 secondes."
+      Start-Sleep -Seconds 30
+    }
+  }
+  throw "terraform init : echec apres 3 tentatives."
 }
