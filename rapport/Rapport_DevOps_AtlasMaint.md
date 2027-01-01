@@ -45,7 +45,7 @@ Pondération : pipeline et IaC 35 %, cloud et monitoring 30 %, sécurité 10 %, 
 | Scalabilité | HPA et sondes | HPA CPU 70 %, sondes startup, readiness, liveness | Fait |
 | Isolation | Dev, recette, production isolés | Un namespace par environnement, NetworkPolicies | Fait |
 | Monitoring | CPU, mémoire, latence, erreurs ; logs ; alertes par e-mail | Prometheus, Grafana, Loki, Alertmanager (6 règles), Mailpit | Fait |
-| Sécurité : code | SAST et détection de secrets | CodeQL, SonarCloud, Gitleaks | Fait |
+| Sécurité : code | SAST et détection de secrets, échec si faille critique | CodeQL (le job échoue sur une alerte critique), SonarCloud, Gitleaks | Fait |
 | Sécurité : build | Scan des dépendances et des images, échec si faille critique | Trivy | Fait |
 | Sécurité : déploiement | Secrets hors du code | Secrets Kubernetes générés par les scripts | Fait |
 | Sécurité : exécution | Moindre privilège, RBAC, politiques réseau, TLS | Non-root, RBAC, NetworkPolicies, HTTPS imposé sur Azure | Partiel : trafic entre pods non chiffré |
@@ -73,7 +73,7 @@ Compose local reste inchangé : front sur le port 3000, API sur 8082, Postgres s
 
 ## 5. Sécurité
 
-- Analyse statique CodeQL, recherche de secrets Gitleaks, scan Trivy des dépendances, des images et de l'IaC ; un résultat CRITICAL bloque le pipeline.
+- Analyse statique CodeQL, recherche de secrets Gitleaks, scan Trivy des dépendances, des images et de l'IaC ; un résultat critique, de CodeQL ou de Trivy, fait échouer le pipeline.
 - Mots de passe générés aléatoirement, jamais commités.
 - RBAC : le compte de l'application ne peut ni lire les Secrets ni supprimer de déploiement ; le compte de déploiement cloud ne peut pas lire les Secrets.
 - NetworkPolicies : tout est interdit par défaut, seul le chemin interface, API, base est ouvert.
@@ -90,6 +90,7 @@ Compose local reste inchangé : front sur le port 3000, API sur 8082, Postgres s
 | CI de la [PR #6](https://github.com/Badr0h/atlasMaint/pull/6), avec les 9 contrôles obligatoires | Verte, aucune alerte CodeQL nouvelle | 31/12 |
 | CI sur `main` après la PR #6 | Verte à la 2e tentative, [run 53054642591](https://github.com/Badr0h/atlasMaint/actions/runs/53054642591) : Maven Central avait refusé les téléchargements (erreur 429) | 31/12 |
 | SonarCloud, quality gate de la PR #2 et de `main` | OK ; 21 remarques sur le code existant (9 bugs, 8 vulnérabilités, 4 défauts de maintenabilité) | 31/12 |
+| Échec du pipeline sur faille critique CodeQL | Contrôle du job `sast` exécuté en local : aucune alerte critique, réussite ; seuil abaissé à « high », l'alerte existante est trouvée et le contrôle échoue | 01/01 |
 | Tests frontend | 13 sur 13 ; couverture de 5 % des lignes du frontend | 31/12 |
 | Recréation locale par `rebuild.ps1 -Target local` | 11 min 08 s ; dev, recette et production en santé 200 | 31/12 |
 | Login technicien sur Compose, dev, recette, prod | Réussi | 31/12 |
